@@ -9,3 +9,5 @@ web/.env.local
 logs/
 .env.online
 .vercel
+.env*
+!.env.example
