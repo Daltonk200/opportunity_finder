@@ -1,0 +1,201 @@
+# code	name	region	subregion	flags	demonym	aliases
+# flags: C=Commonwealth F=Francophonie(OIF) H=High income (World Bank) L=Least developed (UN) E=EU member
+# regions: AFRICA ASIA EUROPE MIDDLE_EAST LATIN_AMERICA NORTH_AMERICA OCEANIA
+DZ	Algeria	AFRICA	NORTH		Algerian
+EG	Egypt	AFRICA	NORTH	F	Egyptian
+LY	Libya	AFRICA	NORTH		Libyan
+MA	Morocco	AFRICA	NORTH	F	Moroccan
+TN	Tunisia	AFRICA	NORTH	F	Tunisian
+BJ	Benin	AFRICA	WEST	F,L	Beninese	Bénin
+BF	Burkina Faso	AFRICA	WEST	F,L	Burkinabe
+CV	Cabo Verde	AFRICA	WEST	F	Cape Verdean	Cape Verde|Carpe Verde
+CI	Côte d'Ivoire	AFRICA	WEST	F	Ivorian	Cote d'Ivoire|Ivory Coast|Cote dIvoire
+GM	Gambia	AFRICA	WEST	C,L	Gambian	The Gambia
+GH	Ghana	AFRICA	WEST	C	Ghanaian
+GN	Guinea	AFRICA	WEST	F,L	Guinean	Guinea Conakry
+GW	Guinea-Bissau	AFRICA	WEST	F,L	Bissau-Guinean	Guinea Bissau
+LR	Liberia	AFRICA	WEST	L	Liberian
+ML	Mali	AFRICA	WEST	F,L	Malian
+MR	Mauritania	AFRICA	WEST	F,L	Mauritanian
+NE	Niger	AFRICA	WEST	F,L	Nigerien
+NG	Nigeria	AFRICA	WEST	C	Nigerian
+SN	Senegal	AFRICA	WEST	F,L	Senegalese
+SL	Sierra Leone	AFRICA	WEST	C,L	Sierra Leonean
+TG	Togo	AFRICA	WEST	C,F,L	Togolese
+CM	Cameroon	AFRICA	CENTRAL	C,F	Cameroonian	Cameroun
+CF	Central African Republic	AFRICA	CENTRAL	F,L	Central African	CAR
+TD	Chad	AFRICA	CENTRAL	F,L	Chadian	Tchad
+CG	Republic of the Congo	AFRICA	CENTRAL	F	Congolese	Congo Brazzaville|Congo-Brazzaville|Congo Brazaville|Republic of Congo
+CD	Democratic Republic of the Congo	AFRICA	CENTRAL	F,L	Congolese	DRC|DR Congo|Democratic Republic Of Congo|Congo-Kinshasa
+GQ	Equatorial Guinea	AFRICA	CENTRAL	F	Equatoguinean	Equatorial Guniea
+GA	Gabon	AFRICA	CENTRAL	C,F	Gabonese
+ST	São Tomé and Príncipe	AFRICA	CENTRAL	F,L	Santomean	Sao Tome and Principe|Sao Tome
+BI	Burundi	AFRICA	CENTRAL	F,L	Burundian
+DJ	Djibouti	AFRICA	EAST	F,L	Djiboutian
+ER	Eritrea	AFRICA	EAST	L	Eritrean
+ET	Ethiopia	AFRICA	EAST	L	Ethiopian
+KE	Kenya	AFRICA	EAST	C	Kenyan
+KM	Comoros	AFRICA	EAST	F,L	Comorian
+MG	Madagascar	AFRICA	EAST	F,L	Malagasy
+MU	Mauritius	AFRICA	EAST	C,F	Mauritian
+RW	Rwanda	AFRICA	EAST	C,F,L	Rwandan
+SC	Seychelles	AFRICA	EAST	C,F,H	Seychellois
+SO	Somalia	AFRICA	EAST	L	Somali
+SS	South Sudan	AFRICA	EAST	L	South Sudanese
+SD	Sudan	AFRICA	EAST	L	Sudanese
+TZ	Tanzania	AFRICA	EAST	C,L	Tanzanian
+UG	Uganda	AFRICA	EAST	C,L	Ugandan
+AO	Angola	AFRICA	SOUTHERN		Angolan
+BW	Botswana	AFRICA	SOUTHERN	C	Motswana	Batswana
+SZ	Eswatini	AFRICA	SOUTHERN	C	Swazi	Swaziland
+LS	Lesotho	AFRICA	SOUTHERN	C,L	Basotho
+MW	Malawi	AFRICA	SOUTHERN	C,L	Malawian
+MZ	Mozambique	AFRICA	SOUTHERN	C,L	Mozambican
+NA	Namibia	AFRICA	SOUTHERN	C	Namibian
+ZA	South Africa	AFRICA	SOUTHERN	C	South African
+ZM	Zambia	AFRICA	SOUTHERN	C,L	Zambian
+ZW	Zimbabwe	AFRICA	SOUTHERN		Zimbabwean
+AF	Afghanistan	ASIA	SOUTH	L	Afghan
+BD	Bangladesh	ASIA	SOUTH	C,L	Bangladeshi
+BT	Bhutan	ASIA	SOUTH		Bhutanese
+IN	India	ASIA	SOUTH	C	Indian
+MV	Maldives	ASIA	SOUTH	C	Maldivian
+NP	Nepal	ASIA	SOUTH	L	Nepali
+PK	Pakistan	ASIA	SOUTH	C	Pakistani
+LK	Sri Lanka	ASIA	SOUTH	C	Sri Lankan
+CN	China	ASIA	EAST		Chinese
+HK	Hong Kong	ASIA	EAST	H	Hong Konger
+JP	Japan	ASIA	EAST	H	Japanese
+KP	North Korea	ASIA	EAST		North Korean
+KR	South Korea	ASIA	EAST	H	Korean	Korea|Republic of Korea
+MN	Mongolia	ASIA	EAST		Mongolian
+TW	Taiwan	ASIA	EAST	H	Taiwanese
+BN	Brunei	ASIA	SOUTHEAST	C,H	Bruneian
+KH	Cambodia	ASIA	SOUTHEAST	F,L	Cambodian
+ID	Indonesia	ASIA	SOUTHEAST		Indonesian
+LA	Laos	ASIA	SOUTHEAST	F,L	Lao
+MY	Malaysia	ASIA	SOUTHEAST	C	Malaysian
+MM	Myanmar	ASIA	SOUTHEAST	L	Burmese	Burma
+PH	Philippines	ASIA	SOUTHEAST		Filipino
+SG	Singapore	ASIA	SOUTHEAST	C,H	Singaporean
+TH	Thailand	ASIA	SOUTHEAST		Thai
+TL	Timor-Leste	ASIA	SOUTHEAST	L	Timorese	East Timor
+VN	Vietnam	ASIA	SOUTHEAST	F	Vietnamese	Viet Nam
+KZ	Kazakhstan	ASIA	CENTRAL		Kazakh
+KG	Kyrgyzstan	ASIA	CENTRAL		Kyrgyz
+TJ	Tajikistan	ASIA	CENTRAL		Tajik
+TM	Turkmenistan	ASIA	CENTRAL		Turkmen
+UZ	Uzbekistan	ASIA	CENTRAL		Uzbek
+AM	Armenia	ASIA	WEST	F	Armenian
+AZ	Azerbaijan	ASIA	WEST		Azerbaijani
+GE	Georgia	ASIA	WEST		Georgian
+BH	Bahrain	MIDDLE_EAST		H	Bahraini
+IR	Iran	MIDDLE_EAST			Iranian
+IQ	Iraq	MIDDLE_EAST			Iraqi
+IL	Israel	MIDDLE_EAST		H	Israeli
+JO	Jordan	MIDDLE_EAST			Jordanian
+KW	Kuwait	MIDDLE_EAST		H	Kuwaiti
+LB	Lebanon	MIDDLE_EAST		F	Lebanese
+OM	Oman	MIDDLE_EAST		H	Omani
+PS	Palestine	MIDDLE_EAST			Palestinian
+QA	Qatar	MIDDLE_EAST		F,H	Qatari
+SA	Saudi Arabia	MIDDLE_EAST		H	Saudi	KSA
+SY	Syria	MIDDLE_EAST			Syrian
+TR	Turkey	MIDDLE_EAST			Turkish	Türkiye|Turkiye
+AE	United Arab Emirates	MIDDLE_EAST		F,H	Emirati	UAE
+YE	Yemen	MIDDLE_EAST		L	Yemeni
+AL	Albania	EUROPE		F	Albanian
+AD	Andorra	EUROPE		F,H	Andorran
+AT	Austria	EUROPE		E,H	Austrian
+BY	Belarus	EUROPE			Belarusian
+BE	Belgium	EUROPE		E,F,H	Belgian
+BA	Bosnia and Herzegovina	EUROPE			Bosnian	Bosnia
+BG	Bulgaria	EUROPE		E,F,H	Bulgarian
+HR	Croatia	EUROPE		E,H	Croatian
+CY	Cyprus	EUROPE		C,E,F,H	Cypriot
+CZ	Czechia	EUROPE		E,H	Czech	Czech Republic
+DK	Denmark	EUROPE		E,H	Danish
+EE	Estonia	EUROPE		E,H	Estonian
+FI	Finland	EUROPE		E,H	Finnish
+FR	France	EUROPE		E,F,H	French
+DE	Germany	EUROPE		E,H	German
+GR	Greece	EUROPE		E,F,H	Greek
+HU	Hungary	EUROPE		E,H	Hungarian
+IS	Iceland	EUROPE		H	Icelandic
+IE	Ireland	EUROPE		E,H	Irish
+IT	Italy	EUROPE		E,H	Italian
+XK	Kosovo	EUROPE			Kosovar
+LV	Latvia	EUROPE		E,H	Latvian
+LI	Liechtenstein	EUROPE		H	Liechtensteiner
+LT	Lithuania	EUROPE		E,H	Lithuanian
+LU	Luxembourg	EUROPE		E,F,H	Luxembourger
+MT	Malta	EUROPE		C,E,H	Maltese
+MD	Moldova	EUROPE		F	Moldovan
+MC	Monaco	EUROPE		F,H	Monegasque
+ME	Montenegro	EUROPE			Montenegrin
+NL	Netherlands	EUROPE		E,H	Dutch	Holland
+MK	North Macedonia	EUROPE		F	Macedonian	Macedonia
+NO	Norway	EUROPE		H	Norwegian
+PL	Poland	EUROPE		E,H	Polish
+PT	Portugal	EUROPE		E,H	Portuguese
+RO	Romania	EUROPE		E,F,H	Romanian
+RU	Russia	EUROPE		H	Russian	Russian Federation
+SM	San Marino	EUROPE		H	Sammarinese
+RS	Serbia	EUROPE			Serbian
+SK	Slovakia	EUROPE		E,H	Slovak
+SI	Slovenia	EUROPE		E,H	Slovenian
+ES	Spain	EUROPE		E,H	Spanish
+SE	Sweden	EUROPE		E,H	Swedish
+CH	Switzerland	EUROPE		F,H	Swiss
+UA	Ukraine	EUROPE			Ukrainian
+GB	United Kingdom	EUROPE		C,H	British	UK|U.K.|Britain|Great Britain|England|Scotland|Wales
+VA	Vatican City	EUROPE		H		Holy See
+CA	Canada	NORTH_AMERICA		C,F,H	Canadian
+US	United States	NORTH_AMERICA		H	American	USA|U.S.|U.S.A.|United States of America
+MX	Mexico	LATIN_AMERICA			Mexican
+AG	Antigua and Barbuda	LATIN_AMERICA		C,H	Antiguan
+BS	Bahamas	LATIN_AMERICA		C,H	Bahamian
+BB	Barbados	LATIN_AMERICA		C,H	Barbadian
+BZ	Belize	LATIN_AMERICA		C	Belizean
+CR	Costa Rica	LATIN_AMERICA			Costa Rican
+CU	Cuba	LATIN_AMERICA			Cuban
+DM	Dominica	LATIN_AMERICA		C,F	Dominican
+DO	Dominican Republic	LATIN_AMERICA			Dominican
+SV	El Salvador	LATIN_AMERICA			Salvadoran
+GD	Grenada	LATIN_AMERICA		C	Grenadian
+GT	Guatemala	LATIN_AMERICA			Guatemalan
+HT	Haiti	LATIN_AMERICA		F,L	Haitian
+HN	Honduras	LATIN_AMERICA			Honduran
+JM	Jamaica	LATIN_AMERICA		C	Jamaican
+NI	Nicaragua	LATIN_AMERICA			Nicaraguan
+PA	Panama	LATIN_AMERICA		H	Panamanian
+KN	Saint Kitts and Nevis	LATIN_AMERICA		C,H	Kittitian	St Kitts and Nevis
+LC	Saint Lucia	LATIN_AMERICA		C,F	Saint Lucian	St Lucia
+VC	Saint Vincent and the Grenadines	LATIN_AMERICA		C	Vincentian	St Vincent
+TT	Trinidad and Tobago	LATIN_AMERICA		C,H	Trinidadian	Trinidad
+AR	Argentina	LATIN_AMERICA			Argentine
+BO	Bolivia	LATIN_AMERICA			Bolivian
+BR	Brazil	LATIN_AMERICA			Brazilian
+CL	Chile	LATIN_AMERICA		H	Chilean
+CO	Colombia	LATIN_AMERICA			Colombian
+EC	Ecuador	LATIN_AMERICA			Ecuadorian
+GY	Guyana	LATIN_AMERICA		C,H	Guyanese
+PY	Paraguay	LATIN_AMERICA			Paraguayan
+PE	Peru	LATIN_AMERICA			Peruvian
+SR	Suriname	LATIN_AMERICA			Surinamese
+UY	Uruguay	LATIN_AMERICA		H	Uruguayan
+VE	Venezuela	LATIN_AMERICA			Venezuelan
+AU	Australia	OCEANIA		C,H	Australian
+FJ	Fiji	OCEANIA		C	Fijian
+KI	Kiribati	OCEANIA		C,L	I-Kiribati
+MH	Marshall Islands	OCEANIA			Marshallese
+FM	Micronesia	OCEANIA			Micronesian
+NR	Nauru	OCEANIA		C,H	Nauruan
+NZ	New Zealand	OCEANIA		C,H	New Zealander
+PW	Palau	OCEANIA		H	Palauan
+PG	Papua New Guinea	OCEANIA		C	Papua New Guinean	PNG
+WS	Samoa	OCEANIA		C	Samoan
+SB	Solomon Islands	OCEANIA		C,L	Solomon Islander
+TO	Tonga	OCEANIA		C	Tongan
+TV	Tuvalu	OCEANIA		C,L	Tuvaluan
+VU	Vanuatu	OCEANIA		C,F	Ni-Vanuatu

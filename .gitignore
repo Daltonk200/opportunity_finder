@@ -1,0 +1,9 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+supabase/.temp/
+supabase/.branches/
+web/.env.local
+logs/

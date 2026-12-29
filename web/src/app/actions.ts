@@ -1,0 +1,164 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { randomUUID } from "node:crypto";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { canStart, startReader } from "@/lib/ai";
+import { isProvider } from "@/lib/providers";
+import { supabaseServer } from "@/lib/supabase/server";
+
+export type AuthState = { error?: string; message?: string };
+
+/** Turns a sign-in error into words that say what to do. */
+function clear(message: string): string {
+  const m = message.toLowerCase();
+  if (m.includes("invalid login")) return "Email or password is wrong. Check both, or create an account.";
+  if (m.includes("already registered")) return "This email already has an account. Sign in instead.";
+  if (m.includes("not confirmed")) return "Confirm your email first: open the link we sent you.";
+  if (m.includes("rate limit")) return "Too many tries. Wait a few minutes and try again.";
+  if (m.includes("fetch failed") || m.includes("econnrefused") || !message || message === "{}")
+    return "The sign-in service is not running. On your own computer, run “supabase start” in the project folder.";
+  return message;
+}
+
+export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
+  const supabase = await supabaseServer();
+  const email = String(form.get("email") ?? "").trim();
+  const password = String(form.get("password") ?? "");
+  const mode = String(form.get("mode") ?? "signin");
+  if (!email || password.length < 6) return { error: "Enter your email and a password of at least 6 characters." };
+  if (mode === "signup") {
+    const { data, error } = await supabase.auth.signUp({ email, password });
+    if (error) return { error: clear(error.message) };
+    if (!data.session) return { message: "Check your email to confirm your account, then sign in." };
+  } else {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) return { error: clear(error.message) };
+  }
+  redirect("/");
+}
+
+export async function signOut() {
+  const supabase = await supabaseServer();
+  await supabase.auth.signOut();
+  redirect("/login");
+}
+
+export async function chooseProfile(id: string) {
+  (await cookies()).set("profile", id, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  revalidatePath("/");
+}
+
+const list = (form: FormData, key: string) => form.getAll(key).map(String).filter(Boolean);
+
+export async function saveProfile(_: { error?: string }, form: FormData): Promise<{ error?: string }> {
+  const supabase = await supabaseServer();
+  const id = String(form.get("id") ?? "");
+  const birth = Number(form.get("birth_year"));
+  const row = {
+    name: String(form.get("name") ?? "").trim() || "Me",
+    nationalities: list(form, "nationalities").length ? list(form, "nationalities") : ["CM"],
+    residence: String(form.get("residence") ?? "") || null,
+    birth_year: birth >= 1940 && birth <= new Date().getFullYear() ? birth : null,
+    gender: String(form.get("gender") ?? "") || null,
+    highest_degree: String(form.get("highest_degree") ?? "high_school"),
+    enrolled_in: String(form.get("enrolled_in") ?? "") || null,
+    fields: list(form, "fields"),
+    languages: list(form, "languages").length ? list(form, "languages") : ["en"],
+    experience_years: Math.max(0, Math.min(50, Number(form.get("experience_years")) || 0)),
+    has_organization: form.get("has_organization") === "on",
+    has_startup: form.get("has_startup") === "on",
+  };
+  let savedId = id;
+  const { data, error } = id
+    ? await supabase.from("profiles").update(row).eq("id", id).select("id").maybeSingle()
+    : await supabase.from("profiles").insert(row).select("id").single();
+  if (error) return { error: `The profile was not saved: ${error.message}` };
+  if (!data) return { error: "This profile no longer exists. Close this and add it again." };
+  savedId = data.id;
+  (await cookies()).set("profile", savedId, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  revalidatePath("/");
+  redirect("/");
+}
+
+export async function deleteProfile(form: FormData) {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.from("profiles").delete().eq("id", String(form.get("id")));
+  if (error) throw new Error(error.message);
+  (await cookies()).delete("profile");
+  redirect("/profiles");
+}
+
+/** Returns what went wrong, or null. */
+export async function setStatus(profileId: string, opportunityId: number, status: "saved" | "applied" | "dismissed" | null): Promise<string | null> {
+  const supabase = await supabaseServer();
+  const { error } = status === null
+    ? await supabase.from("interactions").delete().match({ profile_id: profileId, opportunity_id: opportunityId })
+    : await supabase.from("interactions").upsert(
+      { profile_id: profileId, opportunity_id: opportunityId, status, updated_at: new Date().toISOString() },
+      { onConflict: "profile_id,opportunity_id" },
+    );
+  return error ? error.message : null;
+}
+
+const GONE = "Please sign in again.";
+
+/** Saves the link and starts the check. The checker decides; this only refuses what is clearly not a link. */
+export async function addSite(url: string, name: string): Promise<{ id?: number; later?: boolean; error?: string }> {
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: GONE };
+  const link = String(url).trim().slice(0, 500);
+  if (link.length < 4) return { error: "Paste the address of the site first." };
+  const key = `m${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+  const { data, error } = await supabase.from("sites").insert({ url: link, key, added_by_name: String(name).trim().slice(0, 40) || "A member" }).select("id").single();
+  if (error) return { error: error.message.includes("too_many_sites") ? "You added 15 links today. Try again tomorrow." : `The link was not saved: ${error.message}` };
+  if (!canStart()) return { id: data.id, later: true };
+  const problem = await startReader("check-sites");
+  if (!problem) return { id: data.id };
+  await supabase.rpc("remove_site", { site_id: data.id });
+  return { error: problem };
+}
+
+/** Stops collecting from a site you added, or clears a refused link. */
+export async function removeSite(id: number): Promise<string | null> {
+  const supabase = await supabaseServer();
+  const { data, error } = await supabase.rpc("remove_site", { site_id: id });
+  if (error) return error.message;
+  if (!data) return "Only the person who added a site can remove it.";
+  revalidatePath("/sites");
+  return null;
+}
+
+type KeyInput = { provider: string; model: string; budget: number; sealed?: string; hint?: string };
+
+/** The key arrives locked (lib/seal.ts); this server could not read it if it wanted to. */
+export async function saveKey({ provider, model, budget, sealed, hint }: KeyInput): Promise<string | null> {
+  const supabase = await supabaseServer();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return GONE;
+  if (!isProvider(provider) || !model) return "Choose a provider and a model.";
+  if (!(budget >= 0.1 && budget <= 100)) return "The monthly budget must be between $0.10 and $100.";
+  if (sealed && !/^[A-Za-z0-9+/]{300,1990}={0,2}$/.test(sealed)) return "The key was not locked, so it was not saved. Reload the page and try again.";
+  const row = { model: model.slice(0, 120), monthly_budget: Math.round(budget * 100) / 100, ...(sealed && { sealed, hint: String(hint ?? "").slice(-4), enabled: true }) };
+  const { data: old, error: readError } = await supabase.from("ai_keys").select("id").eq("provider", provider).maybeSingle();
+  if (readError) return readError.message;
+  if (!old && !sealed) return "Paste the key first.";
+  const { error } = old ? await supabase.from("ai_keys").update(row).eq("id", old.id) : await supabase.from("ai_keys").insert({ provider, ...row });
+  if (error) return `The key was not saved: ${error.message}`;
+  revalidatePath("/ai");
+  return null;
+}
+
+export async function switchKey(id: string, enabled: boolean): Promise<string | null> {
+  const { error } = await (await supabaseServer()).from("ai_keys").update({ enabled }).eq("id", id);
+  if (!error) revalidatePath("/ai");
+  return error?.message ?? null;
+}
+
+export async function deleteKey(id: string): Promise<string | null> {
+  const { error } = await (await supabaseServer()).from("ai_keys").delete().eq("id", id);
+  if (!error) revalidatePath("/ai");
+  return error?.message ?? null;
+}

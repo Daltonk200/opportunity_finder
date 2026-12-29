@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+/* Notion-like calm: white page, warm greys, one accent. Rules: ~/.claude/skills/calm-notion-ui. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --side: #f9f8f7;
+  --panel: #f1f1ef;
+  --pop: #ffffff;
+  --line: #e9e7e4;
+  --line-strong: #d3d0cb;
+  --hover: rgb(42 28 0 / 0.045);
+  --active: rgb(42 28 0 / 0.08);
+  --ink: #2c2c2b;
+  --ink-2: #55534e;
+  --hint: #85827b;
+  --accent: #1f6f5c;
+  --accent-strong: #185848;
+  --accent-soft: #dcebe5;
+  --on-accent: #ffffff;
+  --green: #1c5a40; --green-bg: #dff0e6;
+  --amber: #7a4b00; --amber-bg: #fbecc9;
+  --red: #a32c1f; --red-bg: #fbe1dc;
+  --blue: #1e4f76; --blue-bg: #dcebf6;
+  --gold: #f2b632; --gold-light: #ffe08a; --gold-deep: #d9930f; --on-gold: #6b4500;
+  --shadow: 0 1px 2px rgb(15 15 15 / 0.05), 0 8px 28px rgb(15 15 15 / 0.12);
+  --scrim: rgb(15 15 15 / 0.4);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #191918;
+    --side: #202020;
+    --panel: #262624;
+    --pop: #252523;
+    --line: #30302d;
+    --line-strong: #474743;
+    --hover: rgb(255 255 255 / 0.05);
+    --active: rgb(255 255 255 / 0.09);
+    --ink: #ebe9e4;
+    --ink-2: #b9b6ae;
+    --hint: #8d8a83;
+    --accent: #5cc0a5;
+    --accent-strong: #79d0b8;
+    --accent-soft: #24433a;
+    --on-accent: #0c1f19;
+    --green: #8bd6ae; --green-bg: #1c3528;
+    --amber: #ecc36d; --amber-bg: #3a2d12;
+    --red: #f3a096; --red-bg: #43211c;
+    --blue: #9cc9ea; --blue-bg: #1b3245;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 32px rgb(0 0 0 / 0.5);
+    --scrim: rgb(0 0 0 / 0.6);
+  }
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-side: var(--side);
+  --color-panel: var(--panel);
+  --color-pop: var(--pop);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-hover: var(--hover);
+  --color-active: var(--active);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-hint: var(--hint);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-green: var(--green);
+  --color-green-bg: var(--green-bg);
+  --color-amber: var(--amber);
+  --color-amber-bg: var(--amber-bg);
+  --color-red: var(--red);
+  --color-red-bg: var(--red-bg);
+  --color-blue: var(--blue);
+  --color-blue-bg: var(--blue-bg);
+  --shadow-pop: var(--shadow);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 16px;
+  /* The device's own UI font, like Notion: nothing to download on a phone connection. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--line-strong) transparent;
+    scrollbar-width: thin;
+  }
+  /* Phones only: on a computer the page would jump sideways when its scrollbar goes. */
+  @media (hover: none) { html:has(dialog[open]) { overflow: hidden; } }
+  body { background: var(--bg); color: var(--ink); font-size: 1rem; line-height: 1.5; }
+  button, a, label, summary { touch-action: manipulation; }
+  button { cursor: pointer; user-select: none; }
+  button:disabled { cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  ::placeholder { color: var(--hint); opacity: 1; }
+  input[type="search"]::-webkit-search-cancel-button { appearance: none; }
+  input[type="checkbox"] {
+    appearance: none;
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--bg) center / 100% no-repeat;
+    cursor: pointer;
+    transition: background-color 120ms ease-out, border-color 120ms ease-out;
+  }
+  input[type="checkbox"]:checked { border-color: var(--accent); background-color: var(--accent); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5'/%3E%3C/svg%3E"); }
+  dialog { color: inherit; }
+}
+@media (prefers-color-scheme: dark) {
+  input[type="checkbox"]:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%230c1f19' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5'/%3E%3C/svg%3E"); }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 font-medium whitespace-nowrap disabled:opacity-55 sm:min-h-10;
+    transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.97); }
+  .btn-main { @apply bg-accent text-on-accent; }
+  .btn-quiet { @apply border border-line-strong bg-bg text-ink; }
+  .btn-ghost { @apply px-3 text-ink; }
+  .btn-icon { @apply w-11 px-0 text-ink-2 sm:w-10; }
+  .field {
+    @apply min-h-11 w-full rounded-md border border-line-strong bg-bg px-3 text-ink outline-none;
+    transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .field:focus-visible, .field[data-open] { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+  .tag { @apply inline-flex items-center rounded-sm px-1.5 text-[0.875rem] leading-[1.375rem] whitespace-nowrap; }
+  .switch { @apply relative block h-6 w-10 rounded-full bg-line-strong; transition: background-color 200ms ease-out; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 99px; background: var(--bg); transition: transform 240ms var(--ease-ios); }
+  [aria-checked="true"] > .switch { background: var(--accent); }
+  [aria-checked="true"] > .switch::after { transform: translateX(16px); }
+  .no-bar { scrollbar-width: none; }
+  .no-bar::-webkit-scrollbar { display: none; }
+}
+/* Hover only where a pointer can hover: on a phone it would stick after a tap. */
+@media (hover: hover) and (pointer: fine) {
+  .btn-main:hover:not(:disabled) { background: var(--accent-strong); }
+  .btn-quiet:hover:not(:disabled), .btn-ghost:hover:not(:disabled), .btn-icon:hover:not(:disabled) { background-color: var(--hover); color: var(--ink); }
+  .hoverable:hover { background-color: var(--hover); }
+}
+
+/* ---------------------------------------------------------------- motion */
+
+/* A new page rises in, block by block. */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.page-in > * { animation: rise 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.page-in > :nth-child(2) { animation-delay: 40ms; }
+.page-in > :nth-child(3) { animation-delay: 80ms; }
+.page-in > :nth-child(n + 4) { animation-delay: 120ms; }
+
+/* Switching a tab: the new view enters from the side of the chosen tab (--dx, --dy). */
+@keyframes enter { from { opacity: 0; transform: translate(var(--dx, 0), var(--dy, 0)); } }
+.view-enter { animation: enter 280ms var(--ease-out-soft) backwards; }
+
+/* Popups grow out of their trigger; closing is faster than opening. Transitions, so a quick
+   second click turns around from wherever the popup is. */
+.pop { transform-origin: var(--origin, top); transition: opacity 200ms var(--ease-ios), transform 300ms var(--ease-ios); }
+.pop[data-state="closed"] { opacity: 0; transform: translateY(var(--from, -6px)) scale(0.96); transition-duration: 130ms, 180ms; }
+
+/* Drawer: bottom sheet on phones, panel from the right from 640 px. */
+.drawer { transition: transform 440ms var(--ease-ios); will-change: transform; }
+.drawer[data-state="closed"] { transform: translateY(100%); transition-duration: 260ms; }
+.drawer[data-drag] { transition: none; }
+@media (min-width: 640px) { .drawer[data-side="auto"][data-state="closed"] { transform: translateX(100%); } }
+.scrim { background: var(--scrim); transition: opacity 300ms var(--ease-ios); }
+.scrim[data-state="closed"] { opacity: 0; }
+
+/* Folding text and leaving rows: height through grid rows. */
+.fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 260ms var(--ease-ios), opacity 200ms ease-out; }
+.fold > * { min-height: 0; overflow: hidden; }
+.fold[data-closed] { grid-template-rows: 0fr; opacity: 0; }
+
+/* Sideways rows fade at the edge that hides more. */
+@property --l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --r { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.fade-row { mask-image: linear-gradient(to right, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent); transition: --l 200ms ease-out, --r 200ms ease-out; }
+.fade-row[data-l] { --l: 56px; }
+.fade-row[data-r] { --r: 56px; }
+
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+.skel { border-radius: 6px; background: linear-gradient(90deg, var(--panel) 35%, var(--line) 50%, var(--panel) 65%) 0 0 / 200% 100%; animation: shimmer 1.6s linear infinite; }
+
+/* The reader's picture breathes while it works. */
+@keyframes bob { 50% { transform: translateY(-4px); } }
+.bob { animation: bob 2.6s ease-in-out infinite; }
+
+/* The magnifying glass looking for gold (ui/SiteScene.tsx). Every scene also reads as a still picture. */
+.scene * { transform-box: fill-box; transform-origin: center; }
+.scene > g[transform], .scene g[transform] { transform-box: view-box; transform-origin: 0 0; }
+@keyframes s-sweep { 0%, 100% { transform: translate(-66px, 4px) rotate(-8deg); } 25%, 75% { transform: translate(0, -5px); } 50% { transform: translate(66px, 4px) rotate(8deg); } }
+@keyframes s-look { 0%, 100% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
+@keyframes s-hop { 0%, 60%, 100% { transform: none; } 20% { transform: translateY(-16px) rotate(-7deg); } 40% { transform: scale(1.06, 0.94); } }
+@keyframes s-rise { 0% { opacity: 0; transform: translateY(34px) scale(0.3) rotate(-40deg); } 60% { opacity: 1; transform: translateY(-14px) scale(1.12) rotate(8deg); } 100% { transform: none; } }
+@keyframes s-twinkle { 0%, 100% { transform: scale(0.35) rotate(0); opacity: 0.4; } 50% { transform: scale(1) rotate(45deg); opacity: 1; } }
+@keyframes s-no { 0%, 60%, 100% { transform: none; } 10%, 30%, 50% { transform: rotate(-11deg) translateX(-4px); } 20%, 40% { transform: rotate(11deg) translateX(4px); } }
+@keyframes s-toss { 0% { opacity: 0; transform: translateY(12px) scale(0.4); } 45% { opacity: 1; transform: translateY(-62px) rotate(150deg); } 80% { transform: translateY(0) rotate(345deg); } 90% { transform: translateY(-7px) rotate(355deg); } 100% { transform: rotate(360deg); } }
+@keyframes s-bump { 0%, 45%, 100% { transform: none; } 12% { transform: translateX(-12px) rotate(-6deg); } 24% { transform: translateX(16px) rotate(8deg); } 34% { transform: translateX(-7px) rotate(-5deg); } }
+@keyframes s-rattle { 0%, 23%, 46%, 100% { transform: none; } 26%, 34%, 42% { transform: rotate(2deg) translateX(3px); } 30%, 38% { transform: rotate(-2deg) translateX(-2px); } }
+@keyframes s-swing { 0%, 23%, 70%, 100% { transform: none; } 30% { transform: rotate(17deg); } 42% { transform: rotate(-13deg); } 54% { transform: rotate(8deg); } }
+@keyframes s-zzz { 0% { opacity: 0; transform: translate(-8px, 8px) scale(0.6); } 40%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+@keyframes s-nod { 50% { transform: translateY(5px) rotate(4deg); } }
+@keyframes s-pop { 0% { opacity: 0; transform: scale(0.3); } 60% { transform: scale(1.15); } }
+[data-mood="checking"] .s-glass { animation: s-sweep 3.6s ease-in-out infinite; }
+[data-mood="checking"] .s-eyes, [data-mood="lost"] .s-eyes { animation: s-look 1.8s ease-in-out infinite; }
+[data-mood="gold"] .s-glass { animation: s-hop 720ms ease-in-out 300ms 3; }
+.s-nugget { animation: s-rise 760ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+.s-spark { animation: s-twinkle 1.5s ease-in-out infinite; }
+[data-mood="stones"] .s-glass { animation: s-no 1.9s ease-in-out 900ms 2; }
+.s-toss { animation: s-toss 1.1s cubic-bezier(0.4, 0.1, 0.6, 1) backwards; }
+[data-mood="locked"] .s-glass { animation: s-bump 2.6s ease-in-out 300ms 3; }
+.s-chest { animation: s-rattle 2.6s ease-in-out 300ms 3; }
+.scene .s-chest { transform-origin: bottom; }
+.s-lock { animation: s-swing 2.6s ease-in-out 300ms 3; }
+.scene .s-lock { transform-origin: 50% 15%; }
+[data-mood="asleep"] .s-glass { animation: s-nod 3s ease-in-out infinite; }
+.s-zzz { animation: s-zzz 3s ease-out infinite backwards; }
+.s-ask { animation: s-pop 480ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+}
