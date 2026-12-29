@@ -102,6 +102,14 @@ cd web && npm run test:match
 
 ## Put it online (all free tiers)
 
+```bash
+.venv/bin/python scripts/go_online.py
+```
+
+It signs you in, creates the Supabase project and its tables, copies the posts already read, sets the GitHub secrets,
+publishes the website on Vercel and starts the first update. It can be run again at any time. The online database
+password is kept in `.env.online` (never committed). By hand, the same steps are:
+
 1. **Supabase**: create a project, then `supabase link --project-ref <ref>` and `supabase db push`.
    Under Authentication → URL configuration, set the site URL to your Vercel URL.
 2. **Vercel**: import the repo, set the root directory to `web`, add `NEXT_PUBLIC_SUPABASE_URL`

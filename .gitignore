@@ -7,3 +7,5 @@ supabase/.temp/
 supabase/.branches/
 web/.env.local
 logs/
+.env.online
+.vercel
