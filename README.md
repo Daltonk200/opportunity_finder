@@ -108,7 +108,17 @@ cd web && npm run test:match
 
 It signs you in, creates the Supabase project and its tables, copies the posts already read, sets the GitHub secrets,
 publishes the website on Vercel and starts the first update. It can be run again at any time. The online database
-password is kept in `.env.online` (never committed). By hand, the same steps are:
+password is kept in `.env.online` (never committed). 
+
+Then turn on the automatic updates (every 6 hours, on Vercel, started by a timer in the Supabase database):
+
+```bash
+.venv/bin/python scripts/online_updates.py
+```
+
+Run it again whenever the collector's code changes: pushing to GitHub only updates the website.
+
+By hand, the same steps are:
 
 1. **Supabase**: create a project, then `supabase link --project-ref <ref>` and `supabase db push`.
    Under Authentication → URL configuration, set the site URL to your Vercel URL.

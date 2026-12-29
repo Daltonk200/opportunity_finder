@@ -1,8 +1,8 @@
 name: Collect opportunities
 
 on:
-  schedule:
-    - cron: "0 */6 * * *"   # every 6 hours
+  # Updates run on Vercel, started by a timer in the database (scripts/online_updates.py).
+  # To let GitHub do them instead, add:  schedule: [{cron: "0 */6 * * *"}]
   workflow_dispatch:
     inputs:
       backfill:

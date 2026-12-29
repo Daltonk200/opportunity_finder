@@ -26,7 +26,7 @@ from .textutil import compact_for_ai, html_to_text
 from .vault import unseal
 
 log = logging.getLogger("collector")
-MEMBER_SITE_POSTS = 200  # newest posts taken at once from a site somebody added
+MEMBER_SITE_POSTS = int(os.getenv("MEMBER_SITE_POSTS") or "200")  # newest posts taken at once from a site somebody added
 
 
 def collect(db: DB, backfill_days: int, only: list[str] | None, max_per_source: int) -> int:
@@ -237,7 +237,7 @@ def check_sites(db: DB) -> list[str]:
     return taken
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     load_dotenv()
     ap = argparse.ArgumentParser()
     ap.add_argument("--backfill", type=int, default=int(os.getenv("BACKFILL_DAYS", "60")),
@@ -250,7 +250,7 @@ def main() -> None:
     ap.add_argument("--check-sites", action="store_true", help="check newly added links and collect from those that pass")
     ap.add_argument("--reprocess", action="store_true",
                     help="re-apply the rules to stored posts after changing them (no download, no AI)")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
