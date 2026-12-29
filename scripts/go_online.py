@@ -126,7 +126,7 @@ def database() -> tuple[str, str]:
         SAVED.chmod(0o600)
         SAVED.write_text(f"# Password of the online Supabase database. Keep it private.\nSUPABASE_DB_PASSWORD={password}\n")
         hidden.add(password)
-        run("supabase", "projects", "create", NAME, "--org-id", orgs[int(n) - 1]["id"], "--region", REGION, "--db-password", password)
+        run("supabase", "projects", "create", NAME, "--org-id", orgs[int(n) - 1]["id"], "--region", REGION, "--db-password", password, "--yes")
         print(f"Created “{NAME}”. Waiting for it to start (1 to 3 minutes).")
     elif not password:
         password = getpass.getpass(f"“{NAME}” already exists. Its database password (not shown while you type): ").strip()
