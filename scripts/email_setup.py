@@ -65,7 +65,7 @@ def online(command: str, s: dict[str, str]) -> str:
     with tempfile.TemporaryDirectory() as tmp:
         config(Path(tmp), ref, s)
         extra = ("--yes",) if command == "push" else ()
-        return run("supabase", "config", command, f"--remote={ref}", *extra, "--workdir", tmp, env={"SMTP_PASSWORD": s["SMTP_PASSWORD"]})
+        return run("supabase", "config", command, f"--remote={ref}", *extra, "--output-format", "json", "--workdir", tmp, env={"SMTP_PASSWORD": s["SMTP_PASSWORD"]})
 
 
 def took_password(report: str) -> None:
@@ -73,7 +73,8 @@ def took_password(report: str) -> None:
     line = next((x for x in report.splitlines() if x.startswith("{") and '"secrets"' in x), None)
     secrets = json.loads(line)["secrets"] if line else {}
     if not (secrets.get("sent") or secrets.get("unchanged")):
-        stop("Supabase did not confirm the password. Paste it by hand at\nhttps://supabase.com/dashboard/project/_/auth/smtp and press Save.")
+        said = ", ".join(k for k, v in secrets.items() if v) or "nothing"
+        stop(f"Supabase did not confirm the password (it reported: {said}). Paste it by hand at\nhttps://supabase.com/dashboard/project/_/auth/smtp and press Save.")
 
 
 def main() -> None:
