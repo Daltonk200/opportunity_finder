@@ -217,7 +217,8 @@ def check_sites(db: DB) -> list[str]:
                 ai, purse = open_ai(db)
             before = ai.spent
             try:
-                found = check(site["url"], db.site_taken, ai, lambda text: db.update_site(site["id"], step=text))
+                found = check(site["url"], db.site_taken, ai, lambda text: db.update_site(site["id"], step=text),
+                              approved=site["approved"])
                 db.update_site(site["id"], **found, status="active", step="Collecting its posts")
                 taken.append(site["key"])
                 log.info("  taken: %s (%s)", found["name"], found["kind"])

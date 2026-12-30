@@ -238,8 +238,9 @@ def site_name(home: requests.Response, host: str) -> str:
     return title[:60] if 2 < len(title) <= 60 else host
 
 
-def check(url: str, taken, ai, step=lambda text: None, http: SafeHttp | None = None) -> dict:
-    """Returns {url, host, name, kind, endpoint}; raises Refused. `taken(host)` says who already added it."""
+def check(url: str, taken, ai, step=lambda text: None, http: SafeHttp | None = None, approved: bool = False) -> dict:
+    """Returns {url, host, name, kind, endpoint}; raises Refused. `taken(host)` says who already added it.
+    `approved`: an admin vouches that it is about opportunities. It must still be public and readable."""
     http = http or SafeHttp(delay=0.3, timeout=12, tries=1, total=45)
     url = tidy(url)
     host = host_of(url)
@@ -271,9 +272,11 @@ def check(url: str, taken, ai, step=lambda text: None, http: SafeHttp | None = N
             raise Refused("down", f"{host} does not answer right now", "The site may be down. Try again later.")
         if held:
             raise Refused("blocked", f"{host} asks programs not to read it", "We respect that, so we can't collect from it.")
-        judge_home(site_name(home, host), home, ai)
+        if not approved:
+            judge_home(site_name(home, host), home, ai)
         raise Refused("no_posts", f"We found no list of posts on {host}", "Try the link of the page that lists the opportunities, often called Blog or Scholarships.")
     step("Reading its newest posts")
     name = site_name(home, host)
-    judge(name, posts, ai, home)
+    if not approved:
+        judge(name, posts, ai, home)
     return {"url": url, "host": host, "name": name, "kind": kind, "endpoint": endpoint}

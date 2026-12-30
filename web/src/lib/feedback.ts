@@ -15,10 +15,10 @@ export type Reply = { id: number; ticket_id: number; author_name: string; from_t
 export type Ticket = {
   id: number; owner: string; author_name: string; kind: Kind; title: string; body: string; page: string | null; device: string | null; status: Status;
   votes: number; unread_team: boolean; unread_author: boolean; created_at: string; updated_at: string;
-  reason: Reason | null; about: { url: string; verdict: Verdict; why: string[]; profile: Omit<Profile, "id" | "name"> } | null; // match only
+  opportunity_id: number | null; reason: Reason | null; about: { url: string; verdict: Verdict; why: string[]; profile: Omit<Profile, "id" | "name"> } | null; // match only
 };
 export type TicketRow = Ticket & { mine: boolean; voted: boolean; shots: string[]; replies: Reply[] };
-export const TICKET_COLUMNS = "id,owner,author_name,kind,title,body,page,device,status,votes,unread_team,unread_author,created_at,updated_at,reason,about";
+export const TICKET_COLUMNS = "id,owner,author_name,kind,title,body,page,device,status,votes,unread_team,unread_author,created_at,updated_at,opportunity_id,reason,about";
 export const MAX_SHOTS = 3;
 
 export const STATUSES: Status[] = ["open", "planned", "doing", "done", "declined"];

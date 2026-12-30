@@ -24,6 +24,8 @@ const PAGES: { key: string; label: string; icon: IconName; href: string }[] = [
   { key: "profiles", label: "Profiles", icon: "users", href: "/profiles" },
   { key: "feedback", label: "Feedback", icon: "chat", href: "/feedback" },
 ];
+/** Added to the menu for admins. The page behind it checks by itself. */
+const DESK = { key: "desk", label: "Admin", icon: "lock" as IconName, href: "/desk" };
 type P = { id: string; name: string };
 
 export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
@@ -47,7 +49,7 @@ export default function Shell({ profile, profiles, email, children }: { profile:
   const params = useSearchParams();
   const named = params.get("list");
   const shown: ListKey = isList(named) ? named : "yes";
-  const here = path === "/" ? shown : PAGES.find((p) => p.href === path)?.key ?? "";
+  const here = path === "/" ? shown : [...PAGES, DESK].find((p) => p.href === path)?.key ?? "";
   const [going, setGoing] = useState<string | null>(null); // clicked, not there yet
   const active = going ?? here;
   const [slow, setSlow] = useState(false);
@@ -56,6 +58,7 @@ export default function Shell({ profile, profiles, email, children }: { profile:
   const [sheet, setSheet] = useState(false);
   const [numbers, setNumbers] = useState<{ of?: string; counts?: Counts }>({});
   const counts = numbers.of === profile?.id ? numbers.counts : undefined; // never another profile's numbers
+  const [team, setTeam] = useState<number | null>(null); // admins only: tickets that wait for them
   const [unread, setUnread] = useState<number | null>(null); // tickets with an answer (or, for the team, new ones)
 
   useEffect(() => {
@@ -77,7 +80,7 @@ export default function Shell({ profile, profiles, email, children }: { profile:
   useEffect(() => {
     if (path !== "/feedback") sessionStorage.setItem("last-page", path + location.search); // a bug report says where it happened
     let on = true;
-    fetch("/api/feedback", { cache: "no-store" }).then((r) => r.json()).then((r) => { if (on) setUnread(Number(r.unread) || 0); }).catch(() => {});
+    fetch("/api/feedback", { cache: "no-store" }).then((r) => r.json()).then((r) => { if (on) { setUnread(Number(r.unread) || 0); setTeam(typeof r.team === "number" ? r.team : null); } }).catch(() => {});
     return () => { on = false; };
   }, [path]);
 
@@ -98,15 +101,16 @@ export default function Shell({ profile, profiles, email, children }: { profile:
   const pick = async (id: string) => { setMenu(false); setSheet(false); if (id !== profile?.id) await chooseProfile(id); };
 
   const item = (key: string, label: string, icon: IconName, href: string, count?: number) => (
-    <Link key={key} href={href} data-key={key} aria-current={active === key ? "page" : undefined} prefetch={!isList(key)}
+    <Link key={key} href={href} data-key={key} aria-current={active === key ? "page" : undefined} prefetch={!isList(key) && key !== "desk"}
       onClick={isList(key) ? (e) => { if (plain(e)) { e.preventDefault(); go(key); } } : leave(key)}
       className={`relative flex min-h-9 items-center gap-2.5 rounded-md px-2.5 ${active === key ? "font-semibold" : "hoverable"}`}>
       <Icon name={icon} size={18} className={active === key ? "text-accent" : "text-ink-2"} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {count !== undefined && <span className="text-[0.875rem] font-normal text-ink-2 tabular-nums">{count}</span>}
-      {key === "feedback" && <Unread n={unread ?? 0} />}
+      {key === "feedback" && <Unread n={unread ?? 0} />}{key === "desk" && <Unread n={team ?? 0} />}
     </Link>
   );
+  const pages = team === null ? PAGES : [...PAGES, DESK];
   const lists = LISTS.map((l) => item(l.key, l.label, l.icon, address(l.key), counts?.[l.key]));
   const choices = (
     <>
@@ -134,7 +138,7 @@ export default function Shell({ profile, profiles, email, children }: { profile:
           {lists.slice(0, 3)}
           <p className="mt-4 mb-1 px-2.5 text-[0.875rem] font-medium text-ink-2">Your lists</p>
           {lists.slice(3)}
-          <div className="mt-auto space-y-0.5 pt-4">{PAGES.map((p) => item(p.key, p.label, p.icon, p.href))}</div>
+          <div className="mt-auto space-y-0.5 pt-4">{pages.map((p) => item(p.key, p.label, p.icon, p.href))}</div>
         </nav>
         <form action={signOut} className="mt-1 border-t border-line pt-2">
           <button className="hoverable flex min-h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-left"><Icon name="out" size={18} className="text-ink-2" />Sign out</button>
@@ -145,16 +149,16 @@ export default function Shell({ profile, profiles, email, children }: { profile:
       <div className="min-w-0">
         <header className="flex items-center gap-2.5 px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-1 lg:hidden">
           <Link href="/" prefetch={false} onClick={home} className="mr-auto flex min-h-11 items-center gap-2.5 font-semibold"><Logo />Opportunity Filter</Link>
-          <button type="button" onClick={() => setSheet(true)} aria-label={`Menu and profiles${profile ? `, now ${profile.name}` : ""}${unread ? `, ${unread} new in Feedback` : ""}`} className="relative -mr-1.5 flex min-h-11 items-center gap-1 rounded-md px-1.5 text-ink-2 transition-transform duration-150 active:scale-95">
+          <button type="button" onClick={() => setSheet(true)} aria-label={`Menu and profiles${profile ? `, now ${profile.name}` : ""}${unread ? `, ${unread} new in Feedback` : ""}${team ? `, ${team} waiting in Admin` : ""}`} className="relative -mr-1.5 flex min-h-11 items-center gap-1 rounded-md px-1.5 text-ink-2 transition-transform duration-150 active:scale-95">
             {profile ? <Avatar name={profile.name} /> : <Icon name="users" />}<Icon name="down" size={16} />
-            {!!unread && <span className="absolute top-1.5 left-0 size-3 rounded-full border-2 border-bg bg-accent" />}
+            {!!(unread || team) && <span className="absolute top-1.5 left-0 size-3 rounded-full border-2 border-bg bg-accent" />}
           </button>
         </header>
         <Drawer open={sheet} onClose={() => setSheet(false)} title="Menu">
           <div className="-mx-2.5">
             {choices}
             <div className="my-2 border-t border-line" />
-            {PAGES.map((p) => <Link key={p.key} href={p.href} prefetch aria-current={active === p.key ? "page" : undefined} onClick={leave(p.key)} className={`flex min-h-11 items-center gap-2.5 rounded-md px-2.5 ${active === p.key ? "font-semibold" : ""}`}><span className={`flex w-[26px] justify-center ${active === p.key ? "text-accent" : "text-ink-2"}`}><Icon name={p.icon} size={18} /></span><span className="flex-1">{p.label}</span>{p.key === "feedback" && <Unread n={unread ?? 0} />}</Link>)}
+            {pages.map((p) => <Link key={p.key} href={p.href} prefetch={p.key !== "desk"} aria-current={active === p.key ? "page" : undefined} onClick={leave(p.key)} className={`flex min-h-11 items-center gap-2.5 rounded-md px-2.5 ${active === p.key ? "font-semibold" : ""}`}><span className={`flex w-[26px] justify-center ${active === p.key ? "text-accent" : "text-ink-2"}`}><Icon name={p.icon} size={18} /></span><span className="flex-1">{p.label}</span>{p.key === "feedback" && <Unread n={unread ?? 0} />}{p.key === "desk" && <Unread n={team ?? 0} />}</Link>)}
             <form action={signOut}><button className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-left"><span className="flex w-[26px] justify-center text-ink-2"><Icon name="out" size={18} /></span>
               <span className="min-w-0"><span className="block">Sign out</span><span className="block truncate text-[0.875rem] text-ink-2">{email}</span></span></button></form>
           </div>

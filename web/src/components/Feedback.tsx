@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ClipboardEvent, type FormEvent } from "react";
+import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ClipboardEvent, type FormEvent, type ReactNode } from "react";
 import { createTicket, deleteTicket, replyTicket, seenTicket, setTicketStatus, voteTicket } from "@/app/actions";
 import { closed, MAX_SHOTS, REASONS, shrink, STATUSES, statusLabel, type Kind, type Status, type TicketRow } from "@/lib/feedback";
 import { countryName, DEGREE_LABELS, FIELD_LABELS, LANG_LABELS, LEVEL_LABELS } from "@/lib/match";
@@ -12,21 +12,21 @@ import { Select } from "./ui/Select";
 import { Tabs } from "./ui/Tabs";
 import { useToast } from "./ui/Toast";
 
-type View = "team" | "mine" | "ideas";
+type View = "mine" | "ideas";
 type Writable = Exclude<Kind, "match">; // reports on a post are written there (Wrong.tsx)
 const KINDS: Record<Writable, { icon: IconName; name: string; button: string; title: string; hint: string; body: string; example: string }> = {
   bug: { icon: "bug", name: "Problem", button: "Report a problem", title: "What went wrong?", hint: "The Save button does nothing", body: "What did you do, and what happened?", example: "I opened a post, pressed Save, and it was not in my Saved list." },
   idea: { icon: "bulb", name: "Idea", button: "Share an idea", title: "Your idea in a few words", hint: "A reminder before a deadline", body: "How would it help you?", example: "I saved three posts last month and missed all their deadlines." },
   question: { icon: "ask", name: "Question", button: "Ask a question", title: "Your question", hint: "Can I add my sister's profile?", body: "Anything that helps us answer", example: "" },
 };
-const look = (kind: Kind): { icon: IconName; name: string } => (kind === "match" ? { icon: "flag", name: "Report on a post" } : KINDS[kind]);
+export const look = (kind: Kind): { icon: IconName; name: string } => (kind === "match" ? { icon: "flag", name: "Report on a post" } : KINDS[kind]);
 const TONE: Record<Status, string> = { open: "bg-panel text-ink-2", planned: "bg-amber-bg text-amber", doing: "bg-amber-bg text-amber", done: "bg-green-bg text-green", declined: "bg-panel text-ink-2" };
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(new Date(iso).getFullYear() !== new Date().getFullYear() && { year: "numeric" }) });
-const isNew = (t: TicketRow, admin: boolean) => (t.mine ? t.unread_author : admin && t.unread_team);
+export const isNew = (t: TicketRow, admin: boolean) => (t.mine ? t.unread_author : admin && t.unread_team);
 
-export default function Feedback({ tickets, admin, me }: { tickets: TicketRow[]; admin: boolean; me: string }) {
+export default function Feedback({ tickets, me }: { tickets: TicketRow[]; me: string }) {
   const mine = tickets.filter((t) => t.mine);
-  const [view, setView] = useState<View>(admin ? "team" : mine.length ? "mine" : "ideas");
+  const [view, setView] = useState<View>(mine.length ? "mine" : "ideas");
   const [dir, setDir] = useState(0);
   const [find, setFind] = useState("");
   const [writing, setWriting] = useState(false);
@@ -36,21 +36,21 @@ export default function Feedback({ tickets, admin, me }: { tickets: TicketRow[];
   const shown = tickets.find((t) => t.id === openId);
   const router = useRouter();
   const { unread, setUnread } = useShell();
-  const fresh = tickets.filter((t) => isNew(t, admin)).length;
+  const fresh = tickets.filter((t) => isNew(t, false)).length;
   const first = useRef(true), asked = useRef(false);
   useEffect(() => { if (!first.current) setUnread(fresh); first.current = false; }, [fresh, setUnread]);
   // This page may be the remembered one: when the menu knows of other news, load it again, once.
   useEffect(() => { if (unread !== null && unread !== fresh && !asked.current) { asked.current = true; router.refresh(); } }, [unread]); // eslint-disable-line react-hooks/exhaustive-deps
-  const views: View[] = admin ? ["team", "ideas", "mine"] : ["ideas", "mine"];
+  const views: View[] = ["ideas", "mine"];
 
-  const all = view === "team" ? tickets.filter((t) => !t.mine) : view === "mine" ? mine : tickets.filter((t) => t.kind === "idea");
+  const all = view === "mine" ? mine : tickets.filter((t) => t.kind === "idea");
   const list = all.filter((t) => `${t.title} ${t.body} ${t.author_name} ${t.reason ? REASONS[t.reason] : ""}`.toLowerCase().includes(find.trim().toLowerCase()));
   if (view === "ideas") list.sort((a, b) => b.votes - a.votes || b.id - a.id);
-  else list.sort((a, b) => Number(isNew(b, admin)) - Number(isNew(a, admin)));
+  else list.sort((a, b) => Number(isNew(b, false)) - Number(isNew(a, false)));
   const groups = [{ label: "", items: list.filter((t) => !closed(t)) }, { label: "Finished", items: list.filter(closed) }];
 
   const write = (kind: Writable) => { setDraft((d) => ({ ...d, kind })); setWriting(true); };
-  const show = (t: TicketRow) => { setOpenId(t.id); setOpen(true); if (isNew(t, admin)) seenTicket(t.id); };
+  const show = (t: TicketRow) => { setOpenId(t.id); setOpen(true); if (isNew(t, false)) seenTicket(t.id); };
   const go = (to: View) => { setDir(Math.sign(views.indexOf(to) - views.indexOf(view))); setView(to); setFind(""); };
 
   return (
@@ -69,18 +69,18 @@ export default function Feedback({ tickets, admin, me }: { tickets: TicketRow[];
         </div>
 
         <div className="mt-8"><Tabs stretch label="Tickets" active={view} onPick={(k) => go(k as View)}
-          items={views.map((v) => ({ key: v, label: { team: "Inbox", ideas: "Ideas", mine: "Yours" }[v], count: (v === "team" ? tickets.filter((t) => !t.mine) : v === "mine" ? mine : tickets.filter((t) => t.kind === "idea")).filter((t) => !closed(t)).length }))} /></div>
+          items={views.map((v) => ({ key: v, label: { ideas: "Ideas", mine: "Yours" }[v], count: (v === "mine" ? mine : tickets.filter((t) => t.kind === "idea")).filter((t) => !closed(t)).length }))} /></div>
 
         <div key={view} className="view-enter" style={{ "--dx": `${dir * 16}px` } as React.CSSProperties}>
           {all.length > 6 && <label className="relative mt-4 block"><span className="sr-only">Search tickets</span><Icon name="search" size={18} className="absolute top-1/2 left-3 -translate-y-1/2 text-ink-2" />
             <input value={find} onChange={(e) => setFind(e.target.value)} type="search" placeholder="Search" className="field pl-10" /></label>}
           {!list.length ? (
-            <div className="px-4 py-12 text-center"><p className="text-[1.125rem] font-semibold">{find ? "Nothing matches" : { team: "No tickets yet", ideas: "No ideas yet", mine: "You sent nothing yet" }[view]}</p>
-              <p className="mx-auto mt-1 max-w-sm text-pretty text-ink-2">{find ? "Try another word." : { team: "What people report or suggest arrives here.", ideas: "Be the first. Everybody here can vote for it.", mine: "Your problems, ideas and questions show up here, with our answers." }[view]}</p></div>
+            <div className="px-4 py-12 text-center"><p className="text-[1.125rem] font-semibold">{find ? "Nothing matches" : { ideas: "No ideas yet", mine: "You sent nothing yet" }[view]}</p>
+              <p className="mx-auto mt-1 max-w-sm text-pretty text-ink-2">{find ? "Try another word." : { ideas: "Be the first. Everybody here can vote for it.", mine: "Your problems, ideas and questions show up here, with our answers." }[view]}</p></div>
           ) : groups.map((g) => g.items.length > 0 && (
             <section key={g.label || "open"}>
               {g.label && <h2 className="mt-8 text-[1.125rem] font-semibold">{g.label}</h2>}
-              <ul className={g.label ? "mt-2 border-t border-line" : "mt-3"}>{g.items.map((t) => <Row key={t.id} t={t} admin={admin} onOpen={() => show(t)} />)}</ul>
+              <ul className={g.label ? "mt-2 border-t border-line" : "mt-3"}>{g.items.map((t) => <Row key={t.id} t={t} admin={false} onOpen={() => show(t)} />)}</ul>
             </section>))}
         </div>
       </main>
@@ -90,14 +90,14 @@ export default function Feedback({ tickets, admin, me }: { tickets: TicketRow[];
           onSent={(kind) => { setWriting(false); setDraft((d) => ({ ...d, n: d.n + 1 })); go(kind === "idea" ? "ideas" : "mine"); }} />
       </Drawer>
       <Drawer open={open && !!shown} onClose={() => setOpen(false)} title={shown ? look(shown.kind).name : "Ticket"}
-        footer={shown && (shown.mine || admin) ? <Answer key={shown.id} t={shown} /> : undefined}>
-        {shown && <Detail key={shown.id} t={shown} admin={admin} onGone={() => setOpen(false)} />}
+        footer={shown?.mine ? <Answer key={shown.id} t={shown} /> : undefined}>
+        {shown && <Detail key={shown.id} t={shown} admin={false} onGone={() => setOpen(false)} />}
       </Drawer>
     </>
   );
 }
 
-function Row({ t, admin, onOpen }: { t: TicketRow; admin: boolean; onOpen: () => void }) {
+export function Row({ t, admin, onOpen, also = 0 }: { t: TicketRow; admin: boolean; onOpen: () => void; also?: number }) {
   const fresh = isNew(t, admin);
   return (
     <li className="hoverable relative -mx-2 flex items-center gap-3 rounded-md border-b border-line px-2 py-3.5">
@@ -108,6 +108,7 @@ function Row({ t, admin, onOpen }: { t: TicketRow; admin: boolean; onOpen: () =>
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-2">
           {(t.status !== "open" || t.mine) && <span className={`tag ${TONE[t.status]}`}>{statusLabel(t.kind, t.status)}</span>}
           <span className="min-w-0 truncate">{t.mine ? "You" : t.author_name}, {day(t.created_at)}</span>
+          {also > 0 && <span className="tag bg-amber-bg text-amber">{also + 1} reports on this post</span>}
           {t.replies.length > 0 && <span className="inline-flex items-center gap-1"><Icon name="chat" size={16} />{t.replies.length}<span className="sr-only"> {t.replies.length === 1 ? "answer" : "answers"}</span></span>}
         </p>
       </div>
@@ -203,7 +204,7 @@ function Form({ kind, setKind, name: first, onSent }: { kind: Writable; setKind:
   );
 }
 
-function Detail({ t, admin, onGone }: { t: TicketRow; admin: boolean; onGone: () => void }) {
+export function Detail({ t, admin, onGone, children }: { t: TicketRow; admin: boolean; onGone: () => void; children?: ReactNode }) {
   const toast = useToast();
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -219,7 +220,7 @@ function Detail({ t, admin, onGone }: { t: TicketRow; admin: boolean; onGone: ()
         {t.kind === "idea" && <Vote t={t} />}
       </div>
       {admin && <Select className="mt-4" title="Status" value={t.status} options={statuses} onChange={async (v) => { const problem = await setTicketStatus(t.id, v); toast(problem ? { text: problem, bad: true } : { text: `Marked as ${statusLabel(t.kind, v as Status)}.` }); }} />}
-      {t.reason && t.about && <About t={t} admin={admin} />}
+      {t.reason && t.about && <About t={t} admin={admin}>{children}</About>}
       {t.body && <p className="mt-4 whitespace-pre-wrap">{t.body}</p>}
       {t.shots.length > 0 && <div className="mt-4 grid grid-cols-3 gap-2">{t.shots.map((id, i) => (
         <a key={id} href={`/api/shots/${id}`} target="_blank" rel="noopener" className="block aspect-[4/5] overflow-hidden rounded-md border border-line bg-panel transition-transform duration-150 active:scale-[0.98]">
@@ -243,7 +244,7 @@ function Detail({ t, admin, onGone }: { t: TicketRow; admin: boolean; onGone: ()
 }
 
 /** A report on a post: what they say next to what the app said. The team also sees the profile it was judged for. */
-function About({ t: { reason, about, mine }, admin }: { t: TicketRow; admin: boolean }) {
+function About({ t: { reason, about, mine }, admin, children }: { t: TicketRow; admin: boolean; children?: ReactNode }) {
   const { url, verdict, why, profile: p } = about!;
   const facts: [string, string][] = [
     ["From", p.nationalities.map(countryName).join(", ")], ["Lives in", p.residence ? countryName(p.residence) : "Not said"],
@@ -260,14 +261,14 @@ function About({ t: { reason, about, mine }, admin }: { t: TicketRow; admin: boo
         <dt className="mt-2.5 text-ink-2">The app said</dt><dd><span className="font-semibold">{{ yes: "You qualify", check: "Check yourself", no: "Not for you" }[verdict]}</span>
           {why.length > 0 && <ul className="mt-0.5">{why.map((w) => <li key={w}>{w[0].toUpperCase() + w.slice(1)}</li>)}</ul>}</dd>
       </dl>
-      {/^https?:/.test(url) && <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-quiet mt-3">Open the post<Icon name="open" size={18} /></a>}
+      <div className="mt-3 flex flex-wrap gap-2">{/^https?:/.test(url) && <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-quiet">Open the post<Icon name="open" size={18} /></a>}{children}</div>
       {admin && <details className="mt-4"><summary className="w-fit cursor-pointer py-1 font-medium">The profile it was judged for</summary>
         <dl className="mt-1">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3 border-b border-line py-2"><dt className="text-ink-2">{k}</dt><dd>{v}</dd></div>)}</dl></details>}
     </>
   );
 }
 
-function Answer({ t }: { t: TicketRow }) {
+export function Answer({ t }: { t: TicketRow }) {
   const toast = useToast();
   const router = useRouter();
   const [text, setText] = useState("");

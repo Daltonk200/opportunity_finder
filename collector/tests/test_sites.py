@@ -54,6 +54,16 @@ def code(*a, **kw):
     return e.value.problem["code"]
 
 
+def test_an_admin_can_vouch_for_a_site_but_not_open_a_locked_one():
+    news = {"https://site.org": page(HOME), "https://site.org/feed": feed(["Chicken soup", "Best pans", "Rice at home"])}
+    assert code(news) == "not_opportunities"
+    assert check("https://site.org", lambda h: None, None, http=Web(news), approved=True)["kind"] == "feed"
+    for pages, want in (({"https://site.org": page("no", 403)}, "blocked"), ({"https://site.org": page(HOME)}, "no_posts")):
+        with pytest.raises(Refused) as e:
+            check("https://site.org", lambda h: None, None, http=Web(pages), approved=True)
+        assert e.value.problem["code"] == want
+
+
 def test_opportunity_site_is_taken():
     found = run({"https://site.org": page(HOME), "https://site.org/feed": feed(GOOD)}, "site.org")
     assert (found["kind"], found["host"], found["name"]) == ("feed", "site.org", "Good Site")

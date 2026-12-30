@@ -50,6 +50,24 @@ provider). The database and the website only hold the locked text, and no page c
 
 Run `.venv/bin/python -m collector.vault` once to create the key pair; it never replaces an existing one.
 
+## The admin page
+Admins get **Admin** in the menu (`/desk`); everybody else gets the same 404 as for any unknown address. The address is not
+what protects it: this code is public. Every admin function in the database (`supabase/migrations/20261231120000_admin.sql`) checks
+
+1. that the person is in the table `admins`, and
+2. that they gave a code from an authenticator app in this session, in the last 12 hours. The first visit sets the phone up.
+
+What admins can do: answer tickets, take refused sites anyway, correct or hide posts (later readings keep the corrections), start an
+update, see who has an account, and block somebody. Each of these is written to `admin_log`, which the website cannot change.
+
+Admins are only named from this computer:
+
+```bash
+.venv/bin/python scripts/admin.py                   # who is an admin
+.venv/bin/python scripts/admin.py add EMAIL         # or: remove EMAIL
+.venv/bin/python scripts/admin.py new-phone EMAIL   # lost the phone
+```
+
 ## Run it locally
 
 Needs Python 3.12, Node 20 and Docker.

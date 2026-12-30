@@ -18,6 +18,7 @@ export type AuthState = { error?: string; message?: string };
 function clear(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("invalid login")) return "Email or password is wrong. Check both, or create an account.";
+  if (m.includes("banned")) return "This account is blocked. Ask the person who shared this app with you.";
   if (m.includes("already registered")) return "This email already has an account. Sign in instead.";
   if (m.includes("not confirmed")) return "Confirm your email first: open the link we sent you.";
   if (m.includes("rate limit")) return "Too many tries. Wait a few minutes and try again.";
@@ -63,7 +64,7 @@ export async function sendReset(_: AuthState, form: FormData): Promise<AuthState
   return { message: `If ${email} has an account, a link is on its way. It works for one hour. Look in spam too.` };
 }
 
-export type ResetState = { error?: string; expired?: boolean };
+export type ResetState = { error?: string; expired?: boolean; code?: boolean };
 
 export async function saveNewPassword(_: ResetState, form: FormData): Promise<ResetState> {
   const password = String(form.get("password") ?? "");
@@ -71,9 +72,17 @@ export async function saveNewPassword(_: ResetState, form: FormData): Promise<Re
   const db = mailClient();
   const { data, error: linkError } = await db.auth.setSession({ access_token: String(form.get("access") ?? ""), refresh_token: String(form.get("refresh") ?? "") });
   if (linkError || !data.user?.email) return { expired: true };
+  // An account with a phone code (admins) needs it here too, so a stolen mailbox alone cannot take it over.
+  const lock = data.user.factors?.find((f) => f.factor_type === "totp" && f.status === "verified");
+  if (lock) {
+    const code = String(form.get("code") ?? "").replace(/\D/g, "");
+    if (!code) return { code: true };
+    const { error: wrong } = await db.auth.mfa.challengeAndVerify({ factorId: lock.id, code });
+    if (wrong) return { code: true, error: wrong.status === 429 ? "Too many tries. Wait a few minutes." : "This code is not right. Try the next one." };
+  }
   const { error } = await db.auth.updateUser({ password });
   if (error) {
-    if (error.code === "same_password") return { error: "This is already your password. You can sign in with it, or choose another one." };
+    if (error.code === "same_password") return { code: !!lock, error: "This is already your password. You can sign in with it, or choose another one." };
     return { error: clear(error.message) };
   }
   await db.auth.signOut({ scope: "global" }); // whoever knew the old password is signed out everywhere

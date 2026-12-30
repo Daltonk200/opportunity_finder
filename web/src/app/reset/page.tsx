@@ -39,6 +39,7 @@ export default function ResetPage() {
         <input type="hidden" name="access" value={pass.access} />
         <input type="hidden" name="refresh" value={pass.refresh} />
         <PasswordField label="New password" value={password} onChange={setPassword} isNew />
+        {state.code && <label className="block font-medium">Code from your phone app<input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus className="field mt-1.5 font-normal tabular-nums" /></label>}
         <AuthNote error={!pending && state.error} />
         <button disabled={pending} className="btn btn-main min-h-12 w-full sm:min-h-12">{pending ? "One moment…" : "Save and sign in"}</button>
       </form>
