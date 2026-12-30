@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
-import { cookies } from "next/headers";
+import { createClient } from "@supabase/supabase-js";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { canStart, startReader } from "@/lib/ai";
 import { isProvider } from "@/lib/providers";
@@ -37,6 +38,43 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
     if (error) return { error: clear(error.message) };
   }
   redirect("/");
+}
+
+/** A client without cookies, so the link in the email also works on another phone or browser. */
+const mailClient = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+  auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+});
+
+/** Emails a link that opens /reset. The answer is the same whether or not the account exists. */
+export async function sendReset(_: AuthState, form: FormData): Promise<AuthState> {
+  const email = String(form.get("email") ?? "").trim();
+  if (!email) return { error: "Enter the email of your account." };
+  const { error } = await mailClient().auth.resetPasswordForEmail(email, { redirectTo: `${(await headers()).get("origin")}/reset` });
+  if (error) {
+    if (error.code === "over_email_send_rate_limit") return { error: "An email was sent a moment ago, or too many were sent. Look in your inbox and spam, or try again in an hour." };
+    if (error.code === "email_address_not_authorized") return { error: "We can't send emails to this address yet. Ask the person who shared this app with you to reset your password." };
+    if (/sending .*email/i.test(error.message)) return { error: "The email could not be sent. Try again later." };
+    return { error: clear(error.message) };
+  }
+  return { message: `If ${email} has an account, a link is on its way. It works for one hour. Look in spam too.` };
+}
+
+export type ResetState = { error?: string; expired?: boolean };
+
+export async function saveNewPassword(_: ResetState, form: FormData): Promise<ResetState> {
+  const password = String(form.get("password") ?? "");
+  if (password.length < 6) return { error: "Use at least 6 characters." };
+  const db = mailClient();
+  const { data, error: linkError } = await db.auth.setSession({ access_token: String(form.get("access") ?? ""), refresh_token: String(form.get("refresh") ?? "") });
+  if (linkError || !data.user?.email) return { expired: true };
+  const { error } = await db.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "same_password") return { error: "This is already your password. You can sign in with it, or choose another one." };
+    return { error: clear(error.message) };
+  }
+  await db.auth.signOut({ scope: "global" }); // whoever knew the old password is signed out everywhere
+  const { error: signInError } = await (await supabaseServer()).auth.signInWithPassword({ email: data.user.email, password });
+  redirect(signInError ? "/login" : "/");
 }
 
 export async function signOut() {
