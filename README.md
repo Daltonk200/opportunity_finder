@@ -120,6 +120,9 @@ From then on, one `git push` to `main` publishes both the website and the collec
 push: a changed key in `.env` (run the command above again) and a new file in `supabase/migrations`
 (`supabase db push --remote`).
 
+So that people get the forgot-password email, put `SMTP_SERVER`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and
+`FROM_EMAIL` in `.env` and run `.venv/bin/python scripts/email_setup.py`.
+
 By hand, the same steps are:
 
 1. **Supabase**: create a project, then `supabase link --project-ref <ref>` and `supabase db push`.
