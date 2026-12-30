@@ -5,24 +5,22 @@ import { useEffect, useRef, useState } from "react";
 import { deleteKey, saveKey, switchKey } from "@/app/actions";
 import { checkKey, KeyError, PROVIDERS, providerOf, type Model, type ProviderId } from "@/lib/providers";
 import { canSeal, seal } from "@/lib/seal";
-import Shell from "./Shell";
 import { Drawer } from "./ui/Drawer";
 import { Art, Icon } from "./ui/Icon";
 import { Select } from "./ui/Select";
 import { useToast } from "./ui/Toast";
 
-type P = { id: string; name: string };
 export type KeyRow = { id: string; provider: ProviderId; model: string; hint: string; monthly_budget: number; enabled: boolean; problem: { code: string; title: string; fix: string } | null; spent: number; posts: number };
 const OPTIONS = (Object.keys(PROVIDERS) as ProviderId[]).map((value) => ({ value, label: PROVIDERS[value].label }));
 const money = (n: number) => (n > 0 && n < 0.01 ? "under $0.01" : `$${n.toFixed(2)}`);
 
-export default function AiKeys({ keys, userId, email, profiles, profile }: { keys: KeyRow[]; userId: string; email: string; profiles: P[]; profile: P | null }) {
+export default function AiKeys({ keys, userId }: { keys: KeyRow[]; userId: string }) {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<KeyRow | null>(null);
   const [round, setRound] = useState(0); // a fresh form each time it opens, so no key stays behind
   const show = (k: KeyRow | null) => { setEditing(k); setRound((r) => r + 1); setOpen(true); };
   return (
-    <Shell profile={profile} profiles={profiles} email={email} active="ai">
+    <>
       <main className="page-in mx-auto max-w-3xl px-4 pt-4 pb-24 sm:px-6 lg:pt-8">
         <section className="relative overflow-hidden rounded-lg bg-panel px-4 py-6 sm:px-7 sm:py-8">
           <div className="max-w-md pr-28 sm:pr-10"><h1 className="text-[1.5rem] leading-tight font-bold tracking-[-0.015em] sm:text-[1.875rem]">AI keys</h1>
@@ -44,7 +42,7 @@ export default function AiKeys({ keys, userId, email, profiles, profile }: { key
       <Drawer open={open} onClose={() => setOpen(false)} title={editing ? `${PROVIDERS[editing.provider].label} key` : "Add a key"}>
         <KeyForm key={round} old={editing} taken={keys.map((k) => k.provider)} userId={userId} onDone={() => setOpen(false)} />
       </Drawer>
-    </Shell>
+    </>
   );
 }
 

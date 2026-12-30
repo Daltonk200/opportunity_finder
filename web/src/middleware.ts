@@ -18,8 +18,9 @@ export async function middleware(request: NextRequest) {
       },
     },
   );
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user && !["/login", "/reset"].includes(request.nextUrl.pathname)) {
+  // Checks the signature here instead of asking the database on every click; the page itself still asks.
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims && !["/login", "/reset"].includes(request.nextUrl.pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

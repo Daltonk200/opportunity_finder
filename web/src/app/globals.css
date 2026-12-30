@@ -194,6 +194,9 @@
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -100% 0; } }
 .skel { border-radius: 6px; background: linear-gradient(90deg, var(--panel) 35%, var(--line) 50%, var(--panel) 65%) 0 0 / 200% 100%; animation: shimmer 1.6s linear infinite; }
 
+@keyframes late { from { opacity: 0; } }
+.late { animation: late 200ms 300ms ease-out backwards; }
+
 /* The reader's picture breathes while it works. */
 @keyframes bob { 50% { transform: translateY(-4px); } }
 .bob { animation: bob 2.6s ease-in-out infinite; }

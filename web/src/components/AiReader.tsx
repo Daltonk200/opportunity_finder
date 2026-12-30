@@ -22,6 +22,11 @@ export default function AiReader({ initial }: { initial: AiState }) {
 
   useEffect(() => { if (!live) setS(initial); }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Back on a remembered page: a reader started before may be running or done by now.
+  useEffect(() => {
+    if (initial.canStart) fetch("/api/ai", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((next) => { if (next) setS(next); }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!live) return;
     let on = true, misses = 0;

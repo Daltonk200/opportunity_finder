@@ -1,24 +1,21 @@
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import Feed, { type Item } from "@/components/Feed";
-import type { ListKey } from "@/components/Shell";
+import { Loading } from "@/components/Loading";
 import { aiState } from "@/lib/ai";
-import { match, todayInDouala, type Opportunity, type Profile } from "@/lib/match";
-import { supabaseServer } from "@/lib/supabase/server";
+import { match, todayInDouala, type Opportunity } from "@/lib/match";
+import { session } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-const LISTS = ["yes", "check", "no", "saved", "applied", "dismissed"];
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ list?: string }> }) {
-  const supabase = await supabaseServer();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
+export default async function Home() {
+  if (!(await session()).profile) redirect("/profiles?new=1");
+  return <Suspense fallback={<Loading />}><List /></Suspense>; // the menu shows first, then the posts
+}
 
-  const { data: profiles, error: profileError } = await supabase.from("profiles").select("*").order("created_at");
-  if (profileError) throw new Error(profileError.message);
-  if (!profiles.length) redirect("/profiles?new=1");
-  const wanted = (await cookies()).get("profile")?.value;
-  const profile = (profiles.find((p) => p.id === wanted) ?? profiles[0]) as Profile;
+async function List() {
+  const { db: supabase, profile: chosen } = await session();
+  const profile = chosen!;
 
   // The view already drops expired posts, duplicates and guides. Page through in chunks of 1000.
   const posts = async () => {
@@ -32,8 +29,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
     }
     return opps;
   };
-  const [opps, inter, ai, sites, sp] = await Promise.all([
-    posts(), supabase.from("interactions").select("opportunity_id,status").eq("profile_id", profile.id), aiState(supabase), supabase.from("site_stats").select("key,name"), searchParams,
+  const [opps, inter, ai, sites] = await Promise.all([
+    posts(), supabase.from("interactions").select("opportunity_id,status").eq("profile_id", profile.id), aiState(supabase), supabase.from("site_stats").select("key,name"),
   ]);
   if (inter.error) throw new Error(inter.error.message);
   if (sites.error) throw new Error(sites.error.message);
@@ -53,13 +50,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ l
       key={profile.id}
       items={items}
       profile={{ id: profile.id, name: profile.name }}
-      profiles={profiles.map((p) => ({ id: p.id as string, name: p.name as string }))}
-      email={user.email ?? ""}
       greeting={hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}
       dateLine={now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Douala" })}
       ai={ai}
       sites={Object.fromEntries(sites.data.map((s) => [s.key as string, s.name as string]))}
-      initialList={(LISTS.includes(sp.list ?? "") ? sp.list : "yes") as ListKey}
     />
   );
 }

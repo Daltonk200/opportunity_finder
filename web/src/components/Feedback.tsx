@@ -4,14 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ClipboardEvent, type FormEvent } from "react";
 import { createTicket, deleteTicket, replyTicket, seenTicket, setTicketStatus, voteTicket } from "@/app/actions";
 import { closed, MAX_SHOTS, shrink, STATUSES, statusLabel, type Kind, type Status, type TicketRow } from "@/lib/feedback";
-import Shell from "./Shell";
+import { useShell } from "./Shell";
 import { Drawer } from "./ui/Drawer";
 import { Art, Icon, type IconName } from "./ui/Icon";
 import { Select } from "./ui/Select";
 import { Tabs } from "./ui/Tabs";
 import { useToast } from "./ui/Toast";
 
-type P = { id: string; name: string };
 type View = "team" | "mine" | "ideas";
 const KINDS: Record<Kind, { icon: IconName; name: string; button: string; title: string; hint: string; body: string; example: string }> = {
   bug: { icon: "bug", name: "Problem", button: "Report a problem", title: "What went wrong?", hint: "The Save button does nothing", body: "What did you do, and what happened?", example: "I opened a post, pressed Save, and it was not in my Saved list." },
@@ -22,7 +21,7 @@ const TONE: Record<Status, string> = { open: "bg-panel text-ink-2", planned: "bg
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(new Date(iso).getFullYear() !== new Date().getFullYear() && { year: "numeric" }) });
 const isNew = (t: TicketRow, admin: boolean) => (t.mine ? t.unread_author : admin && t.unread_team);
 
-export default function Feedback({ tickets, admin, email, profiles, profile }: { tickets: TicketRow[]; admin: boolean; email: string; profiles: P[]; profile: P | null }) {
+export default function Feedback({ tickets, admin, me }: { tickets: TicketRow[]; admin: boolean; me: string }) {
   const mine = tickets.filter((t) => t.mine);
   const [view, setView] = useState<View>(admin ? "team" : mine.length ? "mine" : "ideas");
   const [dir, setDir] = useState(0);
@@ -32,6 +31,13 @@ export default function Feedback({ tickets, admin, email, profiles, profile }: {
   const [open, setOpen] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   const shown = tickets.find((t) => t.id === openId);
+  const router = useRouter();
+  const { unread, setUnread } = useShell();
+  const fresh = tickets.filter((t) => isNew(t, admin)).length;
+  const first = useRef(true), asked = useRef(false);
+  useEffect(() => { if (!first.current) setUnread(fresh); first.current = false; }, [fresh, setUnread]);
+  // This page may be the remembered one: when the menu knows of other news, load it again, once.
+  useEffect(() => { if (unread !== null && unread !== fresh && !asked.current) { asked.current = true; router.refresh(); } }, [unread]); // eslint-disable-line react-hooks/exhaustive-deps
   const views: View[] = admin ? ["team", "ideas", "mine"] : ["ideas", "mine"];
 
   const all = view === "team" ? tickets.filter((t) => !t.mine) : view === "mine" ? mine : tickets.filter((t) => t.kind === "idea");
@@ -45,7 +51,7 @@ export default function Feedback({ tickets, admin, email, profiles, profile }: {
   const go = (to: View) => { setDir(Math.sign(views.indexOf(to) - views.indexOf(view))); setView(to); setFind(""); };
 
   return (
-    <Shell profile={profile} profiles={profiles} email={email} active="feedback" unread={tickets.filter((t) => isNew(t, admin)).length}>
+    <>
       <main className="page-in mx-auto max-w-3xl px-4 pt-4 pb-24 sm:px-6 lg:pt-8">
         <section className="relative overflow-hidden rounded-lg bg-panel px-4 py-6 sm:px-7 sm:py-8">
           <div className="max-w-sm pr-28 sm:pr-0"><h1 className="text-[1.5rem] leading-tight font-bold tracking-[-0.015em] sm:text-[1.875rem]">Feedback</h1>
@@ -77,14 +83,14 @@ export default function Feedback({ tickets, admin, email, profiles, profile }: {
       </main>
 
       <Drawer open={writing} onClose={() => setWriting(false)} title="Write to us">
-        <Form key={draft.n} kind={draft.kind} setKind={(kind) => setDraft((d) => ({ ...d, kind }))} name={profile?.name ?? ""}
+        <Form key={draft.n} kind={draft.kind} setKind={(kind) => setDraft((d) => ({ ...d, kind }))} name={me}
           onSent={(kind) => { setWriting(false); setDraft((d) => ({ ...d, n: d.n + 1 })); go(kind === "idea" ? "ideas" : "mine"); }} />
       </Drawer>
       <Drawer open={open && !!shown} onClose={() => setOpen(false)} title={shown ? KINDS[shown.kind].name : "Ticket"}
         footer={shown && (shown.mine || admin) ? <Answer key={shown.id} t={shown} /> : undefined}>
         {shown && <Detail key={shown.id} t={shown} admin={admin} onGone={() => setOpen(false)} />}
       </Drawer>
-    </Shell>
+    </>
   );
 }
 

@@ -1,24 +1,28 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { countryName, DEGREE_LABELS, FIELD_LABELS, LEVEL_LABELS, type Profile } from "@/lib/match";
 import ProfileForm from "./ProfileForm";
-import Shell, { Avatar } from "./Shell";
+import { Avatar } from "./Shell";
 import { Drawer } from "./ui/Drawer";
 import { Art, Icon } from "./ui/Icon";
 import type { Option } from "./ui/Select";
 
-export default function Profiles({ profiles, currentId, email, start, countries }: { profiles: Profile[]; currentId: string | null; email: string; start: string | null; countries: Option[] }) {
+export default function Profiles({ profiles, currentId, countries }: { profiles: Profile[]; currentId: string | null; countries: Option[] }) {
+  const params = useSearchParams();
+  const edit = params.get("edit");
+  const start = params.get("new") ? "new" : profiles.some((p) => p.id === edit) ? edit : null;
   const [open, setOpen] = useState<string | null>(start); // a profile id, "new" or closed
   const [shown, setShown] = useState(start); // what the drawer shows while it slides out
-  useEffect(() => { setOpen(start); if (start) setShown(start); }, [start]);
+  useEffect(() => { if (start) { setShown(start); setOpen(start); } }, [start]);
   const show = (key: string) => { setShown(key); setOpen(key); };
   const close = () => { setOpen(null); window.history.replaceState(null, "", "/profiles"); };
   const editing = profiles.find((p) => p.id === shown) ?? null;
 
   if (!profiles.length) {
     return (
-      <Shell profile={null} profiles={[]} email={email} active="profiles">
+      <>
         <main className="page-in mx-auto max-w-2xl px-4 pt-4 pb-10 sm:px-6 lg:pt-8">
           <section className="relative overflow-hidden rounded-lg bg-panel px-4 py-6 sm:px-7 sm:py-8">
             <div className="max-w-sm pr-28 sm:pr-10"><h1 className="text-[1.5rem] leading-tight font-bold tracking-[-0.015em] sm:text-[1.875rem]">Tell us about you</h1>
@@ -27,11 +31,11 @@ export default function Profiles({ profiles, currentId, email, start, countries 
           </section>
           <div className="mt-6"><ProfileForm profile={null} countries={countries} id="first" /><button form="first" className="btn btn-main mt-8 min-h-12 w-full sm:w-auto">Show my opportunities</button></div>
         </main>
-      </Shell>
+      </>
     );
   }
   return (
-    <Shell profile={profiles.find((p) => p.id === currentId) ?? profiles[0]} profiles={profiles} email={email} active="profiles">
+    <>
       <main className="page-in mx-auto max-w-3xl px-4 pt-4 pb-24 sm:px-6 lg:pt-8">
         <section className="relative overflow-hidden rounded-lg bg-panel px-4 py-6 sm:px-7 sm:py-8">
           <div className="max-w-md pr-28 sm:pr-16"><h1 className="text-[1.5rem] leading-tight font-bold tracking-[-0.015em] sm:text-[1.875rem]">Profiles</h1>
@@ -57,6 +61,6 @@ export default function Profiles({ profiles, currentId, email, start, countries 
       <Drawer open={open !== null} onClose={close} title={shown === "new" ? "New profile" : `Edit ${editing?.name ?? "profile"}`} footer={<ProfileForm.Footer key={shown} profile={editing} form="profile" />}>
         <ProfileForm key={shown} profile={editing} countries={countries} id="profile" />
       </Drawer>
-    </Shell>
+    </>
   );
 }

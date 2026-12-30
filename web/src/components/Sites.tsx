@@ -5,21 +5,20 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { addSite, removeSite } from "@/app/actions";
 import type { Site, SiteProblem, SiteRow } from "@/lib/sites";
-import Shell, { Avatar } from "./Shell";
+import { Avatar } from "./Shell";
 import { Icon } from "./ui/Icon";
 import { SiteScene, type Mood } from "./ui/SiteScene";
 import { useToast } from "./ui/Toast";
 
-type P = { id: string; name: string };
 type Stage = { id: number; link: string; site?: Site; posts?: number; later?: boolean };
 const MOOD: Record<string, Mood> = { not_opportunities: "stones", login: "locked", asleep: "asleep", duplicate: "gold" };
 const short = (url: string) => url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
 
-export default function Sites({ sites, online, email, profiles, profile }: { sites: SiteRow[]; online: boolean; email: string; profiles: P[]; profile: P | null }) {
+export default function Sites({ sites, online, me }: { sites: SiteRow[]; online: boolean; me: string }) {
   const router = useRouter();
   const toast = useToast();
   const [link, setLink] = useState("");
-  const [name, setName] = useState(profile?.name ?? "");
+  const [name, setName] = useState(me);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // A check goes on without this page; coming back shows it again.
@@ -73,7 +72,7 @@ export default function Sites({ sites, online, email, profiles, profile }: { sit
   const done = async (id: number) => { setStage(null); await removeSite(id); router.refresh(); };
 
   return (
-    <Shell profile={profile} profiles={profiles} email={email} active="sites">
+    <>
       <main className="page-in mx-auto max-w-3xl px-4 pt-4 pb-24 sm:px-6 lg:pt-8">
         <section className="rounded-lg bg-panel px-4 py-6 sm:px-7 sm:py-8">
           <h1 className="text-[1.5rem] leading-tight font-bold tracking-[-0.015em] sm:text-[1.875rem]">Sites</h1>
@@ -115,7 +114,7 @@ export default function Sites({ sites, online, email, profiles, profile }: { sit
           }} />)}
         </ul>
       </main>
-    </Shell>
+    </>
   );
 }
 

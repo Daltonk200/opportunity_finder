@@ -6,7 +6,7 @@ import type { AiState } from "@/lib/ai-types";
 import { countryName, type MatchResult, type Opportunity } from "@/lib/match";
 import AiReader from "./AiReader";
 import Detail, { FUNDING, typeName } from "./Detail";
-import Shell, { LISTS, type ListKey } from "./Shell";
+import { LISTS, useShell, type ListKey } from "./Shell";
 import { Drawer } from "./ui/Drawer";
 import { Art, Icon } from "./ui/Icon";
 import { Select } from "./ui/Select";
@@ -50,16 +50,21 @@ function stored(): Filters {
 }
 const shortName = (name: string) => (name.length > 24 ? `${name.slice(0, 23)}…` : name);
 
-export default function Feed({ items, profile, profiles, email, greeting, dateLine, ai, sites, initialList }: {
-  items: Item[]; profile: { id: string; name: string }; profiles: { id: string; name: string }[]; email: string;
-  greeting: string; dateLine: string; ai: AiState; sites: Record<string, string>; initialList: ListKey;
+/** What was saved, applied or hidden since these posts were loaded. The page is remembered for a few minutes
+ *  (staleTimes in next.config.ts), so it must still be right when somebody comes back to it. */
+const changed = new WeakMap<Item[], Map<number, Status>>();
+const statusesOf = (items: Item[]) => new Map([...items.map((i) => [i.o.id, i.status] as const), ...(changed.get(items) ?? [])]);
+
+export default function Feed({ items, profile, greeting, dateLine, ai, sites }: {
+  items: Item[]; profile: { id: string; name: string }; greeting: string; dateLine: string; ai: AiState; sites: Record<string, string>;
 }) {
-  const [list, setList] = useState<ListKey>(initialList);
+  const { list, go, setCounts } = useShell();
+  const [from, setFrom] = useState(list);
   const [dir, setDir] = useState(0);
   const [f, setF] = useState<Filters>(NONE);
   const [ready, setReady] = useState(false);
   const [limit, setLimit] = useState(PAGE);
-  const [statuses, setStatuses] = useState(() => new Map(items.map((i) => [i.o.id, i.status])));
+  const [statuses, setStatuses] = useState(() => statusesOf(items));
   const [openId, setOpenId] = useState<number | null>(null);
   const [filtering, setFiltering] = useState(false);
   const [leaving, setLeaving] = useState<number | null>(null);
@@ -68,22 +73,13 @@ export default function Feed({ items, profile, profiles, email, greeting, dateLi
 
   useEffect(() => { setF(stored()); setReady(true); }, []);
   useEffect(() => { if (ready) try { localStorage.setItem("feed-filters", JSON.stringify(f)); } catch { /* private mode */ } }, [f, ready]);
-  useEffect(() => setStatuses(new Map(items.map((i) => [i.o.id, i.status]))), [items]);
-  useEffect(() => {
-    const back = () => setList((new URLSearchParams(location.search).get("list") as ListKey) || "yes");
-    window.addEventListener("popstate", back);
-    return () => window.removeEventListener("popstate", back);
-  }, []);
-
-  const go = (key: ListKey) => {
-    if (key === list) return;
+  useEffect(() => setStatuses(statusesOf(items)), [items]);
+  if (list !== from) {
     const at = (k: ListKey) => LISTS.findIndex((l) => l.key === k);
-    setDir(Math.sign(at(key) - at(list)));
-    setList(key);
+    setDir(Math.sign(at(list) - at(from)));
+    setFrom(list);
     setLimit(PAGE);
-    window.history.pushState(null, "", key === "yes" ? "/" : `/?list=${key}`);
-    if (window.scrollY > 200) window.scrollTo({ top: 0 });
-  };
+  }
   const change = (patch: Partial<Filters>) => { setF((x) => ({ ...x, ...patch })); setLimit(PAGE); };
 
   const inList = (i: Item, key: ListKey) => {
@@ -113,6 +109,8 @@ export default function Feed({ items, profile, profiles, email, greeting, dateLi
     return { counts, all };
   }, [items, f, statuses, list]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => setCounts(counts), [counts, setCounts]);
+
   const typeCounts = useMemo(() => {
     const c = new Map<string, number>();
     for (const i of items) if (inList(i, list)) c.set(i.o.type ?? "other", (c.get(i.o.type ?? "other") ?? 0) + 1);
@@ -139,10 +137,14 @@ export default function Feed({ items, profile, profiles, email, greeting, dateLi
       await new Promise((r) => setTimeout(r, 240));
       setLeaving(null);
     }
-    setStatuses((m) => new Map(m).set(id, next));
+    const mark = (status: Status) => {
+      changed.set(items, new Map(changed.get(items)).set(id, status));
+      setStatuses((m) => new Map(m).set(id, status));
+    };
+    mark(next);
     const error = await setStatus(profile.id, id, next).catch(() => "The app could not be reached. Check your connection.");
     if (error) {
-      setStatuses((m) => new Map(m).set(id, before));
+      mark(before);
       toast({ text: `Not saved. ${error}`, bad: true });
     } else if (undoable) {
       const said = next === "saved" ? "Saved" : next === "applied" ? "Moved to Applied" : next === "dismissed" ? "Hidden" : before === "dismissed" ? "Back in your lists" : `Removed from ${before === "applied" ? "Applied" : "Saved"}`;
@@ -160,7 +162,7 @@ export default function Feed({ items, profile, profiles, email, greeting, dateLi
   let left = limit;
 
   return (
-    <Shell profile={profile} profiles={profiles} email={email} active={list} counts={counts} onList={go}>
+    <>
       <div className="sticky top-0 z-10 border-b border-line bg-bg py-1.5 lg:hidden">
         <TabScroller active={list}><Tabs label="Lists" items={LISTS.map((l) => ({ ...l, count: counts[l.key] }))} active={list} onPick={(k) => go(k as ListKey)} /></TabScroller>
       </div>
@@ -249,7 +251,7 @@ export default function Feed({ items, profile, profiles, email, greeting, dateLi
             <input type="checkbox" checked={f.types.includes(k)} onChange={(e) => change({ types: e.target.checked ? [...f.types, k] : f.types.filter((x) => x !== k) })} />
             <span className="flex-1">{label}</span><span className="text-[0.875rem] text-ink-2 tabular-nums">{typeCounts.get(k) ?? 0}</span></label>)}</fieldset>
       </Drawer>
-    </Shell>
+    </>
   );
 }
 

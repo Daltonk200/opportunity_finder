@@ -9,6 +9,9 @@ import { canStart, startReader } from "@/lib/ai";
 import { isProvider } from "@/lib/providers";
 import { supabaseServer } from "@/lib/supabase/server";
 
+/** Everything the browser remembers is loaded again. Also keeps one person's pages from the next one on a shared phone. */
+const forget = () => revalidatePath("/", "layout");
+
 export type AuthState = { error?: string; message?: string };
 
 /** Turns a sign-in error into words that say what to do. */
@@ -37,6 +40,7 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) return { error: clear(error.message) };
   }
+  forget();
   redirect("/");
 }
 
@@ -74,18 +78,20 @@ export async function saveNewPassword(_: ResetState, form: FormData): Promise<Re
   }
   await db.auth.signOut({ scope: "global" }); // whoever knew the old password is signed out everywhere
   const { error: signInError } = await (await supabaseServer()).auth.signInWithPassword({ email: data.user.email, password });
+  forget();
   redirect(signInError ? "/login" : "/");
 }
 
 export async function signOut() {
   const supabase = await supabaseServer();
   await supabase.auth.signOut();
+  forget();
   redirect("/login");
 }
 
 export async function chooseProfile(id: string) {
   (await cookies()).set("profile", id, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
-  revalidatePath("/");
+  forget();
 }
 
 const list = (form: FormData, key: string) => form.getAll(key).map(String).filter(Boolean);
@@ -116,7 +122,7 @@ export async function saveProfile(_: { error?: string }, form: FormData): Promis
   if (!data) return { error: "This profile no longer exists. Close this and add it again." };
   savedId = data.id;
   (await cookies()).set("profile", savedId, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
-  revalidatePath("/");
+  forget();
   redirect("/");
 }
 
@@ -125,6 +131,7 @@ export async function deleteProfile(form: FormData) {
   const { error } = await supabase.from("profiles").delete().eq("id", String(form.get("id")));
   if (error) throw new Error(error.message);
   (await cookies()).delete("profile");
+  forget();
   redirect("/profiles");
 }
 
@@ -152,6 +159,7 @@ export async function addSite(url: string, name: string): Promise<{ id?: number;
   const key = `m${randomUUID().replaceAll("-", "").slice(0, 16)}`;
   const { data, error } = await supabase.from("sites").insert({ url: link, key, added_by_name: String(name).trim().slice(0, 40) || "A member" }).select("id").single();
   if (error) return { error: error.message.includes("too_many_sites") ? "You added 15 links today. Try again tomorrow." : `The link was not saved: ${error.message}` };
+  revalidatePath("/sites");
   if (!canStart()) return { id: data.id, later: true };
   const problem = await startReader("check-sites");
   if (!problem) return { id: data.id };
