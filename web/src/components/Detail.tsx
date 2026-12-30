@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { countryName, DEGREE_LABELS, describeRegion, FIELD_LABELS, LANG_LABELS, LEVEL_LABELS } from "@/lib/match";
 import type { Item, Status } from "./Feed";
 import { Icon, type IconName } from "./ui/Icon";
@@ -8,7 +9,7 @@ export const FUNDING: Record<string, string> = { full: "Fully funded", partial: 
 export const typeName = (t: string) => t[0].toUpperCase() + t.slice(1);
 const WHO: Record<string, string> = { organization: "Organisations", team_or_startup: "Startups or teams", individual: "Individuals" };
 
-function Detail({ item: { o, m }, sites }: { item: Item; sites: Record<string, string> }) {
+function Detail({ item: { o, m }, sites, wrong }: { item: Item; sites: Record<string, string>; wrong: ReactNode }) {
   const read = o.ai_status === "done";
   const closes = m.nextDeadline
     ? `${new Date(`${m.nextDeadline}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })} (${m.daysLeft === 0 ? "today" : m.daysLeft === 1 ? "tomorrow" : `in ${m.daysLeft} days`})`
@@ -46,7 +47,8 @@ function Detail({ item: { o, m }, sites }: { item: Item; sites: Record<string, s
           {points.flatMap(([xs, icon, color]) => xs.map((x) => <li key={x} className="flex gap-2"><Icon name={icon} size={18} className={`mt-[3px] ${color}`} /><span>{x[0].toUpperCase() + x.slice(1)}</span></li>))}
         </ul>
       </section>
-      <dl className="mt-5">
+      {wrong}
+      <dl className="mt-3">
         {facts.filter(([, v]) => v).map(([k, v]) => <div key={k} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3 border-b border-line py-2.5"><dt className="text-ink-2">{k}</dt><dd className="[overflow-wrap:anywhere]">{v}</dd></div>)}
       </dl>
     </>

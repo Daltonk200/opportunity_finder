@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useOptimistic, useRef, useState, useTransition, type ClipboardEvent, type FormEvent } from "react";
 import { createTicket, deleteTicket, replyTicket, seenTicket, setTicketStatus, voteTicket } from "@/app/actions";
-import { closed, MAX_SHOTS, shrink, STATUSES, statusLabel, type Kind, type Status, type TicketRow } from "@/lib/feedback";
+import { closed, MAX_SHOTS, REASONS, shrink, STATUSES, statusLabel, type Kind, type Status, type TicketRow } from "@/lib/feedback";
+import { countryName, DEGREE_LABELS, FIELD_LABELS, LANG_LABELS, LEVEL_LABELS } from "@/lib/match";
 import { useShell } from "./Shell";
 import { Drawer } from "./ui/Drawer";
 import { Art, Icon, type IconName } from "./ui/Icon";
@@ -12,11 +13,13 @@ import { Tabs } from "./ui/Tabs";
 import { useToast } from "./ui/Toast";
 
 type View = "team" | "mine" | "ideas";
-const KINDS: Record<Kind, { icon: IconName; name: string; button: string; title: string; hint: string; body: string; example: string }> = {
+type Writable = Exclude<Kind, "match">; // reports on a post are written there (Wrong.tsx)
+const KINDS: Record<Writable, { icon: IconName; name: string; button: string; title: string; hint: string; body: string; example: string }> = {
   bug: { icon: "bug", name: "Problem", button: "Report a problem", title: "What went wrong?", hint: "The Save button does nothing", body: "What did you do, and what happened?", example: "I opened a post, pressed Save, and it was not in my Saved list." },
   idea: { icon: "bulb", name: "Idea", button: "Share an idea", title: "Your idea in a few words", hint: "A reminder before a deadline", body: "How would it help you?", example: "I saved three posts last month and missed all their deadlines." },
   question: { icon: "ask", name: "Question", button: "Ask a question", title: "Your question", hint: "Can I add my sister's profile?", body: "Anything that helps us answer", example: "" },
 };
+const look = (kind: Kind): { icon: IconName; name: string } => (kind === "match" ? { icon: "flag", name: "Report on a post" } : KINDS[kind]);
 const TONE: Record<Status, string> = { open: "bg-panel text-ink-2", planned: "bg-amber-bg text-amber", doing: "bg-amber-bg text-amber", done: "bg-green-bg text-green", declined: "bg-panel text-ink-2" };
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(new Date(iso).getFullYear() !== new Date().getFullYear() && { year: "numeric" }) });
 const isNew = (t: TicketRow, admin: boolean) => (t.mine ? t.unread_author : admin && t.unread_team);
@@ -27,7 +30,7 @@ export default function Feedback({ tickets, admin, me }: { tickets: TicketRow[];
   const [dir, setDir] = useState(0);
   const [find, setFind] = useState("");
   const [writing, setWriting] = useState(false);
-  const [draft, setDraft] = useState<{ kind: Kind; n: number }>({ kind: "bug", n: 0 }); // n: a fresh form after each sent ticket
+  const [draft, setDraft] = useState<{ kind: Writable; n: number }>({ kind: "bug", n: 0 }); // n: a fresh form after each sent ticket
   const [open, setOpen] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   const shown = tickets.find((t) => t.id === openId);
@@ -41,13 +44,13 @@ export default function Feedback({ tickets, admin, me }: { tickets: TicketRow[];
   const views: View[] = admin ? ["team", "ideas", "mine"] : ["ideas", "mine"];
 
   const all = view === "team" ? tickets.filter((t) => !t.mine) : view === "mine" ? mine : tickets.filter((t) => t.kind === "idea");
-  const list = all.filter((t) => `${t.title} ${t.body} ${t.author_name}`.toLowerCase().includes(find.trim().toLowerCase()));
+  const list = all.filter((t) => `${t.title} ${t.body} ${t.author_name} ${t.reason ? REASONS[t.reason] : ""}`.toLowerCase().includes(find.trim().toLowerCase()));
   if (view === "ideas") list.sort((a, b) => b.votes - a.votes || b.id - a.id);
   else list.sort((a, b) => Number(isNew(b, admin)) - Number(isNew(a, admin)));
   const groups = [{ label: "", items: list.filter((t) => !closed(t)) }, { label: "Finished", items: list.filter(closed) }];
 
-  const write = (kind: Kind) => { setDraft((d) => ({ ...d, kind })); setWriting(true); };
-  const look = (t: TicketRow) => { setOpenId(t.id); setOpen(true); if (isNew(t, admin)) seenTicket(t.id); };
+  const write = (kind: Writable) => { setDraft((d) => ({ ...d, kind })); setWriting(true); };
+  const show = (t: TicketRow) => { setOpenId(t.id); setOpen(true); if (isNew(t, admin)) seenTicket(t.id); };
   const go = (to: View) => { setDir(Math.sign(views.indexOf(to) - views.indexOf(view))); setView(to); setFind(""); };
 
   return (
@@ -60,7 +63,7 @@ export default function Feedback({ tickets, admin, me }: { tickets: TicketRow[];
         </section>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
-          {(Object.keys(KINDS) as Kind[]).map((k) => (
+          {(Object.keys(KINDS) as Writable[]).map((k) => (
             <button key={k} type="button" onClick={() => write(k)} className="hoverable flex min-h-14 items-center gap-3 rounded-lg border border-line px-4 text-left font-medium transition-transform duration-150 active:scale-[0.98]">
               <Icon name={KINDS[k].icon} className="text-accent" />{KINDS[k].button}</button>))}
         </div>
@@ -77,7 +80,7 @@ export default function Feedback({ tickets, admin, me }: { tickets: TicketRow[];
           ) : groups.map((g) => g.items.length > 0 && (
             <section key={g.label || "open"}>
               {g.label && <h2 className="mt-8 text-[1.125rem] font-semibold">{g.label}</h2>}
-              <ul className={g.label ? "mt-2 border-t border-line" : "mt-3"}>{g.items.map((t) => <Row key={t.id} t={t} admin={admin} onOpen={() => look(t)} />)}</ul>
+              <ul className={g.label ? "mt-2 border-t border-line" : "mt-3"}>{g.items.map((t) => <Row key={t.id} t={t} admin={admin} onOpen={() => show(t)} />)}</ul>
             </section>))}
         </div>
       </main>
@@ -86,7 +89,7 @@ export default function Feedback({ tickets, admin, me }: { tickets: TicketRow[];
         <Form key={draft.n} kind={draft.kind} setKind={(kind) => setDraft((d) => ({ ...d, kind }))} name={me}
           onSent={(kind) => { setWriting(false); setDraft((d) => ({ ...d, n: d.n + 1 })); go(kind === "idea" ? "ideas" : "mine"); }} />
       </Drawer>
-      <Drawer open={open && !!shown} onClose={() => setOpen(false)} title={shown ? KINDS[shown.kind].name : "Ticket"}
+      <Drawer open={open && !!shown} onClose={() => setOpen(false)} title={shown ? look(shown.kind).name : "Ticket"}
         footer={shown && (shown.mine || admin) ? <Answer key={shown.id} t={shown} /> : undefined}>
         {shown && <Detail key={shown.id} t={shown} admin={admin} onGone={() => setOpen(false)} />}
       </Drawer>
@@ -98,9 +101,10 @@ function Row({ t, admin, onOpen }: { t: TicketRow; admin: boolean; onOpen: () =>
   const fresh = isNew(t, admin);
   return (
     <li className="hoverable relative -mx-2 flex items-center gap-3 rounded-md border-b border-line px-2 py-3.5">
-      {t.kind === "idea" ? <Vote t={t} /> : <span className="flex w-12 shrink-0 justify-center text-ink-2"><Icon name={KINDS[t.kind].icon} /></span>}
+      {t.kind === "idea" ? <Vote t={t} /> : <span className="flex w-12 shrink-0 justify-center text-ink-2"><Icon name={look(t.kind).icon} /></span>}
       <div className="min-w-0 flex-1">
         <button type="button" onClick={onOpen} className={`line-clamp-2 text-left [overflow-wrap:anywhere] after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-accent ${fresh ? "font-bold" : "font-semibold"}`}>{t.title}</button>
+        {t.reason && <p className="mt-0.5">{REASONS[t.reason]}</p>}
         <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-ink-2">
           {(t.status !== "open" || t.mine) && <span className={`tag ${TONE[t.status]}`}>{statusLabel(t.kind, t.status)}</span>}
           <span className="min-w-0 truncate">{t.mine ? "You" : t.author_name}, {day(t.created_at)}</span>
@@ -125,7 +129,7 @@ function Vote({ t }: { t: TicketRow }) {
   );
 }
 
-function Form({ kind, setKind, name: first, onSent }: { kind: Kind; setKind: (k: Kind) => void; name: string; onSent: (kind: Kind) => void }) {
+function Form({ kind, setKind, name: first, onSent }: { kind: Writable; setKind: (k: Writable) => void; name: string; onSent: (kind: Writable) => void }) {
   const toast = useToast();
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
@@ -163,7 +167,7 @@ function Form({ kind, setKind, name: first, onSent }: { kind: Kind; setKind: (k:
 
   return (
     <form onSubmit={send} onPaste={paste} className="space-y-5 pt-1">
-      <Tabs stretch label="What is it about?" active={kind} onPick={(v) => setKind(v as Kind)} items={(Object.keys(KINDS) as Kind[]).map((key) => ({ key, label: KINDS[key].name }))} />
+      <Tabs stretch label="What is it about?" active={kind} onPick={(v) => setKind(v as Writable)} items={(Object.keys(KINDS) as Writable[]).map((key) => ({ key, label: KINDS[key].name }))} />
       <label className="block font-medium">{k.title}
         <input value={title} onChange={(e) => setTitle(e.target.value)} required minLength={3} maxLength={120} placeholder={k.hint} className="field mt-1.5 font-normal" /></label>
       <label className="block font-medium">{k.body}
@@ -215,6 +219,7 @@ function Detail({ t, admin, onGone }: { t: TicketRow; admin: boolean; onGone: ()
         {t.kind === "idea" && <Vote t={t} />}
       </div>
       {admin && <Select className="mt-4" title="Status" value={t.status} options={statuses} onChange={async (v) => { const problem = await setTicketStatus(t.id, v); toast(problem ? { text: problem, bad: true } : { text: `Marked as ${statusLabel(t.kind, v as Status)}.` }); }} />}
+      {t.reason && t.about && <About t={t} admin={admin} />}
       {t.body && <p className="mt-4 whitespace-pre-wrap">{t.body}</p>}
       {t.shots.length > 0 && <div className="mt-4 grid grid-cols-3 gap-2">{t.shots.map((id, i) => (
         <a key={id} href={`/api/shots/${id}`} target="_blank" rel="noopener" className="block aspect-[4/5] overflow-hidden rounded-md border border-line bg-panel transition-transform duration-150 active:scale-[0.98]">
@@ -234,6 +239,31 @@ function Detail({ t, admin, onGone }: { t: TicketRow; admin: boolean; onGone: ()
           <button type="button" disabled={busy} className="btn bg-red-bg text-red" onClick={async () => { setBusy(true); const problem = await deleteTicket(t.id); setBusy(false); toast(problem ? { text: problem, bad: true } : { text: "The ticket was deleted." }); if (!problem) onGone(); }}>Delete</button></div></div></div>
       </div>}
     </div>
+  );
+}
+
+/** A report on a post: what they say next to what the app said. The team also sees the profile it was judged for. */
+function About({ t: { reason, about, mine }, admin }: { t: TicketRow; admin: boolean }) {
+  const { url, verdict, why, profile: p } = about!;
+  const facts: [string, string][] = [
+    ["From", p.nationalities.map(countryName).join(", ")], ["Lives in", p.residence ? countryName(p.residence) : "Not said"],
+    ["Born", p.birth_year ? String(p.birth_year) : "Not said"], ["Gender", p.gender ? p.gender[0].toUpperCase() + p.gender.slice(1) : "Not said"],
+    ["Education", [DEGREE_LABELS[p.highest_degree], p.enrolled_in && `studying (${LEVEL_LABELS[p.enrolled_in]})`].filter(Boolean).join(", ")],
+    ["Field", p.fields.length ? p.fields.map((f) => FIELD_LABELS[f] ?? f).join(", ") : "All fields"],
+    ["Languages", p.languages.map((l) => LANG_LABELS[l] ?? l).join(", ")], ["Experience", `${p.experience_years} ${p.experience_years === 1 ? "year" : "years"}`],
+    ["Has", [p.has_organization && "an organisation", p.has_startup && "a startup"].filter(Boolean).join(", ")],
+  ];
+  return (
+    <>
+      <dl className="mt-4 rounded-lg bg-panel px-4 py-3">
+        <dt className="text-ink-2">{mine ? "You said" : "They say"}</dt><dd className="font-semibold">{REASONS[reason!]}</dd>
+        <dt className="mt-2.5 text-ink-2">The app said</dt><dd><span className="font-semibold">{{ yes: "You qualify", check: "Check yourself", no: "Not for you" }[verdict]}</span>
+          {why.length > 0 && <ul className="mt-0.5">{why.map((w) => <li key={w}>{w[0].toUpperCase() + w.slice(1)}</li>)}</ul>}</dd>
+      </dl>
+      {/^https?:/.test(url) && <a href={url} target="_blank" rel="noopener noreferrer" className="btn btn-quiet mt-3">Open the post<Icon name="open" size={18} /></a>}
+      {admin && <details className="mt-4"><summary className="w-fit cursor-pointer py-1 font-medium">The profile it was judged for</summary>
+        <dl className="mt-1">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k} className="grid grid-cols-[7rem_minmax(0,1fr)] gap-3 border-b border-line py-2"><dt className="text-ink-2">{k}</dt><dd>{v}</dd></div>)}</dl></details>}
+    </>
   );
 }
 

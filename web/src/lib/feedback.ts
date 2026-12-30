@@ -1,18 +1,30 @@
-export type Kind = "bug" | "idea" | "question";
+import type { Profile, Verdict } from "./match";
+
+export type Kind = "bug" | "idea" | "question" | "match"; // match: "This is wrong" on a post
+export type Reason = "cannot" | "can" | "deadline" | "link" | "junk" | "other";
+export const REASONS: Record<Reason, string> = {
+  cannot: "I can't apply for this", can: "I can apply for this", deadline: "The deadline is wrong",
+  link: "The link does not work", junk: "This is not an opportunity", other: "Something else is wrong",
+};
+/** What makes sense to say about a post, given where the app put it. */
+export const reasonsFor = (verdict: Verdict): Reason[] => [...(verdict === "yes" ? ["cannot"] : verdict === "no" ? ["can"] : ["cannot", "can"]) as Reason[], "deadline", "link", "junk", "other"];
+/** A report on a post, as its author sees it there. */
+export type Report = { id: number; reason: Reason; note: string };
 export type Status = "open" | "planned" | "doing" | "done" | "declined";
 export type Reply = { id: number; ticket_id: number; author_name: string; from_team: boolean; body: string; created_at: string };
 export type Ticket = {
   id: number; owner: string; author_name: string; kind: Kind; title: string; body: string; page: string | null; device: string | null; status: Status;
   votes: number; unread_team: boolean; unread_author: boolean; created_at: string; updated_at: string;
+  reason: Reason | null; about: { url: string; verdict: Verdict; why: string[]; profile: Omit<Profile, "id" | "name"> } | null; // match only
 };
 export type TicketRow = Ticket & { mine: boolean; voted: boolean; shots: string[]; replies: Reply[] };
-export const TICKET_COLUMNS = "id,owner,author_name,kind,title,body,page,device,status,votes,unread_team,unread_author,created_at,updated_at";
+export const TICKET_COLUMNS = "id,owner,author_name,kind,title,body,page,device,status,votes,unread_team,unread_author,created_at,updated_at,reason,about";
 export const MAX_SHOTS = 3;
 
 export const STATUSES: Status[] = ["open", "planned", "doing", "done", "declined"];
 export const closed = (t: Ticket) => t.status === "done" || t.status === "declined";
 export function statusLabel(kind: Kind, status: Status): string {
-  if (status === "done") return kind === "bug" ? "Fixed" : kind === "question" ? "Answered" : "Added";
+  if (status === "done") return kind === "bug" || kind === "match" ? "Fixed" : kind === "question" ? "Answered" : "Added";
   return { open: "Received", planned: "Planned", doing: "In progress", declined: "Not now" }[status];
 }
 

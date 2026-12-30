@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import Feed, { type Item } from "@/components/Feed";
 import { Loading } from "@/components/Loading";
+import type { Report } from "@/lib/feedback";
 import { aiState } from "@/lib/ai";
 import { match, todayInDouala, type Opportunity } from "@/lib/match";
 import { session } from "@/lib/session";
@@ -14,7 +15,7 @@ export default async function Home() {
 }
 
 async function List() {
-  const { db: supabase, profile: chosen } = await session();
+  const { db: supabase, user, profile: chosen } = await session();
   const profile = chosen!;
 
   // The view already drops expired posts, duplicates and guides. Page through in chunks of 1000.
@@ -29,11 +30,13 @@ async function List() {
     }
     return opps;
   };
-  const [opps, inter, ai, sites] = await Promise.all([
+  const [opps, inter, ai, sites, told] = await Promise.all([
     posts(), supabase.from("interactions").select("opportunity_id,status").eq("profile_id", profile.id), aiState(supabase), supabase.from("site_stats").select("key,name"),
+    supabase.from("tickets").select("id,opportunity_id,reason,body").eq("kind", "match").eq("profile_id", profile.id).eq("owner", user.id).not("opportunity_id", "is", null),
   ]);
   if (inter.error) throw new Error(inter.error.message);
   if (sites.error) throw new Error(sites.error.message);
+  if (told.error) throw new Error(told.error.message);
   const status = new Map(inter.data.map((i) => [i.opportunity_id as number, i.status as Item["status"]]));
 
   const today = todayInDouala();
@@ -53,6 +56,7 @@ async function List() {
       greeting={hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}
       dateLine={now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Douala" })}
       ai={ai}
+      reports={Object.fromEntries(told.data.map((t) => [t.opportunity_id as number, { id: t.id, reason: t.reason, note: t.body } as Report]))}
       sites={Object.fromEntries(sites.data.map((s) => [s.key as string, s.name as string]))}
     />
   );

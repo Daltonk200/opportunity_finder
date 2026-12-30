@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setStatus } from "@/app/actions";
 import type { AiState } from "@/lib/ai-types";
+import type { Report } from "@/lib/feedback";
 import { countryName, type MatchResult, type Opportunity } from "@/lib/match";
 import AiReader from "./AiReader";
 import Detail, { FUNDING, typeName } from "./Detail";
 import { LISTS, useShell, type ListKey } from "./Shell";
+import Wrong from "./Wrong";
 import { Drawer } from "./ui/Drawer";
 import { Art, Icon } from "./ui/Icon";
 import { Select } from "./ui/Select";
@@ -55,8 +57,8 @@ const shortName = (name: string) => (name.length > 24 ? `${name.slice(0, 23)}…
 const changed = new WeakMap<Item[], Map<number, Status>>();
 const statusesOf = (items: Item[]) => new Map([...items.map((i) => [i.o.id, i.status] as const), ...(changed.get(items) ?? [])]);
 
-export default function Feed({ items, profile, greeting, dateLine, ai, sites }: {
-  items: Item[]; profile: { id: string; name: string }; greeting: string; dateLine: string; ai: AiState; sites: Record<string, string>;
+export default function Feed({ items, profile, greeting, dateLine, ai, sites, reports }: {
+  items: Item[]; profile: { id: string; name: string }; greeting: string; dateLine: string; ai: AiState; sites: Record<string, string>; reports: Record<number, Report>;
 }) {
   const { list, go, setCounts } = useShell();
   const [from, setFrom] = useState(list);
@@ -237,7 +239,7 @@ export default function Feed({ items, profile, greeting, dateLine, ai, sites }: 
 
       <Drawer open={openId !== null} onClose={() => setOpenId(null)} title={shownItem.current?.o.title ?? ""} hideTitle
         footer={shownItem.current && <Detail.Actions item={shownItem.current} status={statuses.get(shownItem.current.o.id) ?? null} onStatus={setTo} />}>
-        {shownItem.current && <Detail item={shownItem.current} sites={sites} />}
+        {shownItem.current && <Detail item={shownItem.current} sites={sites} wrong={<Wrong key={shownItem.current.o.id} item={shownItem.current} profileId={profile.id} report={reports[shownItem.current.o.id]} />} />}
       </Drawer>
       <Drawer open={filtering} onClose={() => setFiltering(false)} title="Filter"
         footer={<div className="flex gap-2"><button className="btn btn-quiet" onClick={clear} disabled={!chosen.length && !f.q}>Clear</button>

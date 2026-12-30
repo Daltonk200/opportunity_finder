@@ -212,6 +212,8 @@ export async function deleteKey(id: string): Promise<string | null> {
 // ---- Feedback. The rules (who may do what, how often) are in the database functions these call.
 const TICKET_ERRORS: [string, string][] = [
   ["too_many_tickets", "You sent 10 tickets today. Try again tomorrow, or add to one you already sent."],
+  ["too_many_reports", "You reported 30 posts today. Thank you! Try again tomorrow."],
+  ["post_gone", "This post was just removed, so there is nothing left to report."],
   ["too_many_replies", "That is a lot of messages for one day. Try again tomorrow."],
   ["too_many_shots", "Add at most 3 screenshots."],
   ["ticket_shots", "One of the screenshots could not be read. Remove it and add it again."],
@@ -234,6 +236,11 @@ export async function createTicket(t: NewTicket): Promise<{ id?: number; error?:
     p_kind: t.kind, p_title: title.slice(0, 120), p_body: String(t.body).slice(0, 4000), p_name: String(t.name).trim().slice(0, 40) || "A member",
     p_page: t.page, p_device: t.device, p_shots: t.shots,
   });
+  return error ? { error } : { id: data as number };
+}
+/** "This is wrong" on a post. Telling it again changes the first report; deleteTicket takes it back. */
+export async function reportPost(r: { profile: string; post: number; reason: string; note: string; verdict: string; why: string[] }): Promise<{ id?: number; error?: string }> {
+  const { data, error } = await ticket("report_post", { p_profile: r.profile, p_opportunity: r.post, p_reason: r.reason, p_note: String(r.note).slice(0, 1000), p_verdict: r.verdict, p_why: r.why.slice(0, 8).map(String) });
   return error ? { error } : { id: data as number };
 }
 export async function replyTicket(id: number, body: string): Promise<string | null> {
