@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { chooseProfile, signOut } from "@/app/actions";
 import { Icon, Logo, type IconName } from "./ui/Icon";
@@ -20,6 +21,7 @@ const PAGES: { key: string; label: string; icon: IconName; href: string }[] = [
   { key: "sites", label: "Sites", icon: "globe", href: "/sites" },
   { key: "ai", label: "AI keys", icon: "key", href: "/ai" },
   { key: "profiles", label: "Profiles", icon: "users", href: "/profiles" },
+  { key: "feedback", label: "Feedback", icon: "chat", href: "/feedback" },
 ];
 type P = { id: string; name: string };
 
@@ -28,13 +30,23 @@ export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
 }
 
 /** Sidebar from 1024 px; on phones and tablets a slim top bar with an account sheet. */
-export default function Shell({ profile, profiles, email, active, counts, onList, children }: {
-  profile: P | null; profiles: P[]; email: string; active: ListKey | "profiles" | "sites" | "ai"; counts?: Record<ListKey, number>;
-  onList?: (key: ListKey) => void; children: ReactNode;
+export default function Shell({ profile, profiles, email, active, counts, onList, unread: known, children }: {
+  profile: P | null; profiles: P[]; email: string; active: ListKey | "profiles" | "sites" | "ai" | "feedback"; counts?: Record<ListKey, number>;
+  onList?: (key: ListKey) => void; unread?: number; children: ReactNode;
 }) {
   const { list, thumb } = useThumb<HTMLElement>(active);
   const [menu, setMenu] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [fetched, setFetched] = useState(0); // tickets with an answer (or, for the team, new ones)
+  const unread = known ?? fetched;
+  const path = usePathname();
+  useEffect(() => {
+    if (path !== "/feedback") sessionStorage.setItem("last-page", path + location.search); // a bug report says where it happened
+    if (known !== undefined) return;
+    let on = true;
+    fetch("/api/feedback", { cache: "no-store" }).then((r) => r.json()).then((r) => { if (on) setFetched(Number(r.unread) || 0); }).catch(() => {});
+    return () => { on = false; };
+  }, [path, known]);
   const pick = async (id: string) => { setMenu(false); setSheet(false); if (id !== profile?.id) await chooseProfile(id); };
 
   const item = (key: string, label: string, icon: IconName, href: string, count?: number, onClick?: () => void) => (
@@ -44,6 +56,7 @@ export default function Shell({ profile, profiles, email, active, counts, onList
       <Icon name={icon} size={18} className={active === key ? "text-accent" : "text-ink-2"} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {count !== undefined && <span className="text-[0.875rem] font-normal text-ink-2 tabular-nums">{count}</span>}
+      {key === "feedback" && <Unread n={unread} />}
     </Link>
   );
   const lists = LISTS.map((l) => item(l.key, l.label, l.icon, `/?list=${l.key}`, counts?.[l.key], onList && (() => onList(l.key))));
@@ -84,15 +97,16 @@ export default function Shell({ profile, profiles, email, active, counts, onList
       <div className="min-w-0">
         <header className="flex items-center gap-2.5 px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-1 lg:hidden">
           <Link href="/" className="mr-auto flex min-h-11 items-center gap-2.5 font-semibold"><Logo />Opportunity Filter</Link>
-          <button type="button" onClick={() => setSheet(true)} aria-label={`Menu and profiles${profile ? `, now ${profile.name}` : ""}`} className="-mr-1.5 flex min-h-11 items-center gap-1 rounded-md px-1.5 text-ink-2 transition-transform duration-150 active:scale-95">
+          <button type="button" onClick={() => setSheet(true)} aria-label={`Menu and profiles${profile ? `, now ${profile.name}` : ""}${unread ? `, ${unread} new in Feedback` : ""}`} className="relative -mr-1.5 flex min-h-11 items-center gap-1 rounded-md px-1.5 text-ink-2 transition-transform duration-150 active:scale-95">
             {profile ? <Avatar name={profile.name} /> : <Icon name="users" />}<Icon name="down" size={16} />
+            {unread > 0 && <span className="absolute top-1.5 left-0 size-3 rounded-full border-2 border-bg bg-accent" />}
           </button>
         </header>
         <Drawer open={sheet} onClose={() => setSheet(false)} title="Menu">
           <div className="-mx-2.5">
             {choices}
             <div className="my-2 border-t border-line" />
-            {PAGES.map((p) => <Link key={p.key} href={p.href} aria-current={active === p.key ? "page" : undefined} onClick={() => setSheet(false)} className={`flex min-h-11 items-center gap-2.5 rounded-md px-2.5 ${active === p.key ? "font-semibold" : ""}`}><span className={`flex w-[26px] justify-center ${active === p.key ? "text-accent" : "text-ink-2"}`}><Icon name={p.icon} size={18} /></span>{p.label}</Link>)}
+            {PAGES.map((p) => <Link key={p.key} href={p.href} aria-current={active === p.key ? "page" : undefined} onClick={() => setSheet(false)} className={`flex min-h-11 items-center gap-2.5 rounded-md px-2.5 ${active === p.key ? "font-semibold" : ""}`}><span className={`flex w-[26px] justify-center ${active === p.key ? "text-accent" : "text-ink-2"}`}><Icon name={p.icon} size={18} /></span><span className="flex-1">{p.label}</span>{p.key === "feedback" && <Unread n={unread} />}</Link>)}
             <form action={signOut}><button className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-left"><span className="flex w-[26px] justify-center text-ink-2"><Icon name="out" size={18} /></span>
               <span className="min-w-0"><span className="block">Sign out</span><span className="block truncate text-[0.875rem] text-ink-2">{email}</span></span></button></form>
           </div>
@@ -101,6 +115,10 @@ export default function Shell({ profile, profiles, email, active, counts, onList
       </div>
     </div>
   );
+}
+
+function Unread({ n }: { n: number }) {
+  return n > 0 ? <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-[0.875rem] leading-5 font-semibold text-on-accent tabular-nums">{n}<span className="sr-only"> new</span></span> : null;
 }
 
 function Menu({ open, setOpen, label, children }: { open: boolean; setOpen: (o: boolean) => void; label: ReactNode; children: ReactNode }) {

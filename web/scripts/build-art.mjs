@@ -60,6 +60,9 @@ const scenes = {
   // Something went wrong / needs you.
   stuck: blob(300, 310, 235, 195) + card(415, 90, "ask", 6) +
     figure({ body: "Explaining", face: "Concerned", hair: "TwistsVolumed" }, 110, 95, 340),
+  // Feedback: an idea to share.
+  ideas: blob(300, 310, 235, 195) + `<g transform="translate(492 170)" ${LINE}><path d="M-24 34c0-16-26-26-26-56a50 50 0 0 1 100 0c0 30-26 40-26 56z" fill="${PAPER}"/><path d="M-20 52h40M-12 68h24" fill="none"/><path d="M-14 -14l14 14 14-14M0 0v32" fill="none" stroke="${ACCENT}"/><path d="M-78 -28h-18M78 -28h18M-56 -78l-12-12M56 -78l12-12" fill="none"/></g>` +
+    figure({ body: "PointingUp", face: "Smile", hair: "BunCurly" }, 100, 95, 340),
   // 404: reading a map, facing the text on the left.
   lost: blob(300, 310, 235, 195) + figure({ body: "Paper", face: "Concerned", hair: "MediumBangsFilled" }, 130, 110, 340, true) +
     `<g fill="none" ${LINE}><circle cx="470" cy="98" r="54" fill="${PAPER}"/><path d="M452 86c0-24 36-24 36-2 0 16-18 16-18 28M470 128v.1"/></g>`,

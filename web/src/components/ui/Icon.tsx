@@ -26,6 +26,11 @@ const P = {
   pencil: "M4 20l1-4.5L16.5 4 20 7.5 8.5 19z",
   trash: "M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5M13.5 11v5",
   globe: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM3.5 12h17M12 3.5c-5 4.8-5 12.2 0 17M12 3.5c5 4.8 5 12.2 0 17",
+  chat: "M5 5h14a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1h-7L7.5 20v-3.5H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.3h8M8 12.5h5",
+  bug: "M8.5 9.5a3.5 3.5 0 0 1 7 0M7.5 9.5h9v5a4.5 4.5 0 0 1-9 0zM12 12v7M3.5 13.5h4M16.5 13.5h4M4.5 7.5l3 2.5M19.5 7.5l-3 2.5M4.5 20l3.3-2.8M19.5 20l-3.3-2.8",
+  bulb: "M9.2 16.5c0-2-3.2-3.3-3.2-7a6 6 0 0 1 12 0c0 3.7-3.2 5-3.2 7zM9.5 20h5",
+  up: "M12 19V5.5M6 11.5l6-6 6 6",
+  image: "M5 5h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8.8 8.3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM4.5 17l4.5-4 3 2.5 3.5-3.5 4.5 4.5",
   key: "M8 11.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM11.2 12.8L20 4M16.5 7.5l3 3",
   lock: "M6.5 10.5h11a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7.5a1 1 0 0 1 1-1zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14.5v2",
   info: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 8v.1",
@@ -49,7 +54,7 @@ export function Logo({ size = 28 }: { size?: number }) {
 }
 
 /** Scene from public/art (scripts/build-art.mjs); follows light / dark by itself. */
-export function Art({ name, className = "" }: { name: "search" | "hello" | "friends" | "reader" | "empty" | "stuck" | "lost"; className?: string }) {
+export function Art({ name, className = "" }: { name: "search" | "hello" | "friends" | "reader" | "empty" | "stuck" | "lost" | "ideas"; className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={`/art/${name}.svg`} alt="" width={600} height={520} className={`pointer-events-none select-none ${className}`} />;
 }

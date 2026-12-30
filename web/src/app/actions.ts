@@ -200,3 +200,39 @@ export async function deleteKey(id: string): Promise<string | null> {
   if (!error) revalidatePath("/ai");
   return error?.message ?? null;
 }
+
+// ---- Feedback. The rules (who may do what, how often) are in the database functions these call.
+const TICKET_ERRORS: [string, string][] = [
+  ["too_many_tickets", "You sent 10 tickets today. Try again tomorrow, or add to one you already sent."],
+  ["too_many_replies", "That is a lot of messages for one day. Try again tomorrow."],
+  ["too_many_shots", "Add at most 3 screenshots."],
+  ["ticket_shots", "One of the screenshots could not be read. Remove it and add it again."],
+  ["not_allowed", "This ticket is gone, or it is not yours to change."],
+  ["not_signed_in", GONE], ["permission denied", GONE],
+];
+async function ticket(name: string, args: Record<string, unknown>): Promise<{ data?: unknown; error?: string }> {
+  const { data, error } = await (await supabaseServer()).rpc(name, args);
+  if (error) return { error: TICKET_ERRORS.find(([code]) => error.message.includes(code))?.[1] ?? `This was not saved: ${error.message}` };
+  revalidatePath("/feedback");
+  return { data };
+}
+
+type NewTicket = { kind: string; title: string; body: string; name: string; page: string; device: string; shots: string[] };
+export async function createTicket(t: NewTicket): Promise<{ id?: number; error?: string }> {
+  const title = String(t.title).trim();
+  if (title.length < 3) return { error: "Give it a short title, so we know what it is about." };
+  if (!Array.isArray(t.shots) || t.shots.some((s) => !/^[A-Za-z0-9+/]+={0,2}$/.test(s))) return { error: TICKET_ERRORS[3][1] };
+  const { data, error } = await ticket("create_ticket", {
+    p_kind: t.kind, p_title: title.slice(0, 120), p_body: String(t.body).slice(0, 4000), p_name: String(t.name).trim().slice(0, 40) || "A member",
+    p_page: t.page, p_device: t.device, p_shots: t.shots,
+  });
+  return error ? { error } : { id: data as number };
+}
+export async function replyTicket(id: number, body: string): Promise<string | null> {
+  if (!body.trim()) return "Write something first.";
+  return (await ticket("reply_ticket", { p_ticket: id, p_body: body.slice(0, 4000) })).error ?? null;
+}
+export async function voteTicket(id: number, on: boolean): Promise<string | null> { return (await ticket("vote_ticket", { p_ticket: id, p_on: on })).error ?? null; }
+export async function setTicketStatus(id: number, status: string): Promise<string | null> { return (await ticket("set_ticket_status", { p_ticket: id, p_status: status })).error ?? null; }
+export async function deleteTicket(id: number): Promise<string | null> { return (await ticket("delete_ticket", { p_ticket: id })).error ?? null; }
+export async function seenTicket(id: number): Promise<void> { await ticket("seen_ticket", { p_ticket: id }); }
