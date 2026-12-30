@@ -2,7 +2,8 @@
 
     .venv/bin/python scripts/online_updates.py
 
-Run it after go_online.py, and again whenever the collector's code changes. Keys go straight from your .env to
+Run it once after go_online.py, and again only when a key in .env changes: every push to GitHub publishes the
+collector's code by itself. Keys go straight from your .env to
 Vercel, stored as secrets, and are never shown.
 """
 from __future__ import annotations
@@ -48,9 +49,11 @@ def update_secret() -> str:
 
 def package(folder: Path) -> None:
     """Only what the updater needs: nothing private can be sent by accident."""
-    shutil.copytree(ROOT / "updater", folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
-    shutil.copytree(ROOT / "collector", folder / "collector", ignore=shutil.ignore_patterns("__pycache__", "tests", ".env*"))
-    shutil.copytree(ROOT / "shared", folder / "shared")
+    skip = shutil.ignore_patterns("__pycache__", "tests", ".env*")
+    for name in ("api", "collector", "shared", "updater"):
+        shutil.copytree(ROOT / name, folder / name, ignore=skip)
+    for name in ("vercel.json", "requirements.txt", ".python-version"):
+        shutil.copy(ROOT / name, folder / name)
 
 
 def publish(url: str, secret: str) -> str:
@@ -75,6 +78,11 @@ def publish(url: str, secret: str) -> str:
         print("Building (about a minute).")
         run("vercel", "deploy", "--prod", "--yes", cwd=folder)
         target = json.loads(run("vercel", "api", f"/v9/projects/{project['id']}")).get("targets", {}).get("production", {})
+    remote = run("git", "remote", "get-url", "origin").strip()
+    with tempfile.TemporaryDirectory() as tmp:  # linked here, so the website's own link in the project folder stays
+        run("vercel", "link", "--yes", "--project", project["id"], cwd=Path(tmp))
+        if run("vercel", "git", "connect", remote, "--yes", ok=True, cwd=Path(tmp)) is None:
+            print(f"  Not connected to GitHub: do it at https://vercel.com/dashboard → {NAME} → Settings → Git.")
     return "https://" + min(target.get("alias") or [f"{NAME}.vercel.app"], key=len) + "/api/update"
 
 

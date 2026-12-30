@@ -116,7 +116,9 @@ Then turn on the automatic updates (every 6 hours, on Vercel, started by a timer
 .venv/bin/python scripts/online_updates.py
 ```
 
-Run it again whenever the collector's code changes: pushing to GitHub only updates the website.
+From then on, one `git push` to `main` publishes both the website and the collector. Two things are not published by a
+push: a changed key in `.env` (run the command above again) and a new file in `supabase/migrations`
+(`supabase db push --remote`).
 
 By hand, the same steps are:
 
